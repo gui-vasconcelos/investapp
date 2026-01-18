@@ -2,8 +2,10 @@
 
 // Definição dos produtos por categoria
 const PRODUTOS_POR_CATEGORIA = {
+    'Reserva': [
+        'Poupança'
+    ],
     'Renda Fixa': [
-        'Poupança',
         'Tesouro Direto',
         'CDB',
         'CDI',

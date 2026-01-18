@@ -230,11 +230,18 @@ async function openModalNovoAporte() {
   const modal = createModal('Novo Aporte/Resgate', `
     <form id="form-aporte" onsubmit="handleSubmitAporte(event)">
       <div class="form-group">
+        <label class="form-label">Nome</label>
+        <input type="text" class="form-input" name="nome" required>
+      </div>
+      
+      <div class="form-group">
         <label class="form-label">Produto</label>
         <select class="form-select" name="produto" required>
           <option value="">Selecione um produto...</option>
-          ${PRODUTOS.sort().map(prod => `
-            <option value="${prod}">${prod}</option>
+          ${Object.entries(PRODUTOS_POR_CATEGORIA).map(([categoria, produtos]) => `
+            <optgroup label="${categoria}">
+              ${produtos.map(prod => `<option value="${prod}">${prod}</option>`).join('')}
+            </optgroup>
           `).join('')}
         </select>
       </div>
@@ -268,6 +275,11 @@ async function openModalNovoAporte() {
       </div>
       
       <div class="form-group">
+        <label class="form-label">Instituição (opcional)</label>
+        <input type="text" class="form-input" name="instituicao">
+      </div>
+      
+      <div class="form-group">
         <label class="form-label">Observações (opcional)</label>
         <textarea class="form-textarea" name="observacoes" rows="2"></textarea>
       </div>
@@ -292,12 +304,14 @@ async function handleSubmitAporte(event) {
   const produto = formData.get('produto');
 
   const data = {
+    nome: formData.get('nome'),
     produto: produto,
     categoria: getCategoriaFromProduto(produto), // Calcular categoria automaticamente
     objetivoId: formData.get('objetivoId'),
     tipo: formData.get('tipo'),
     valor: parseFloat(formData.get('valor')),
     data: formData.get('data'),
+    instituicao: formData.get('instituicao') || '',
     observacoes: formData.get('observacoes') || ''
   };
 
@@ -333,13 +347,20 @@ async function editarAporte(id) {
     const modal = createModal('Editar Aporte/Resgate', `
             <form id="form-editar-aporte" onsubmit="handleSubmitEditarAporte(event, '${id}')">
                 <div class="form-group">
+                    <label class="form-label">Nome</label>
+                    <input type="text" class="form-input" name="nome" value="${aporte.nome || ''}" required>
+                </div>
+                
+                <div class="form-group">
                     <label class="form-label">Produto</label>
                     <select class="form-select" name="produto" required>
                         <option value="">Selecione um produto...</option>
-                        ${PRODUTOS.sort().map(prod => `
-                            <option value="${prod}" ${prod === aporte.produto ? 'selected' : ''}>
-                                ${prod}
-                            </option>
+                        ${Object.entries(PRODUTOS_POR_CATEGORIA).map(([categoria, produtos]) => `
+                          <optgroup label="${categoria}">
+                            ${produtos.map(prod => `
+                              <option value="${prod}" ${prod === aporte.produto ? 'selected' : ''}>${prod}</option>
+                            `).join('')}
+                          </optgroup>
                         `).join('')}
                     </select>
                 </div>
@@ -375,6 +396,11 @@ async function editarAporte(id) {
                 </div>
                 
                 <div class="form-group">
+                    <label class="form-label">Instituição (opcional)</label>
+                    <input type="text" class="form-input" name="instituicao" value="${aporte.instituicao || ''}">
+                </div>
+                
+                <div class="form-group">
                     <label class="form-label">Observações (opcional)</label>
                     <textarea class="form-textarea" name="observacoes" rows="2">${aporte.observacoes || ''}</textarea>
                 </div>
@@ -402,12 +428,14 @@ async function handleSubmitEditarAporte(event, id) {
   const produto = formData.get('produto');
 
   const data = {
+    nome: formData.get('nome'),
     produto: produto,
     categoria: getCategoriaFromProduto(produto), // Recalcular categoria
     objetivoId: formData.get('objetivoId'),
     tipo: formData.get('tipo'),
     valor: parseFloat(formData.get('valor')),
     data: firebase.firestore.Timestamp.fromDate(new Date(formData.get('data'))),
+    instituicao: formData.get('instituicao') || '',
     observacoes: formData.get('observacoes') || ''
   };
 

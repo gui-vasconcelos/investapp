@@ -39,11 +39,12 @@ async function createInvestimento(data) {
 
         const investimento = {
             userId: user.uid,
+            produto: data.produto,
             categoria: data.categoria,
             nome: data.nome,
             valorAtual: parseFloat(data.valorAtual),
             dataAquisicao: firebase.firestore.Timestamp.fromDate(new Date(data.dataAquisicao)),
-            corretora: data.corretora || '',
+            instituicao: data.instituicao || data.corretora || '',
             observacoes: data.observacoes || '',
             objetivoId: data.objetivoId,
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -117,29 +118,26 @@ async function createAporte(data) {
             throw new Error('É necessário selecionar um objetivo para o aporte');
         }
 
+        // Validar que produto foi selecionado
+        if (!data.produto) {
+            throw new Error('É necessário selecionar um produto para o aporte');
+        }
+
         const aporte = {
             userId: user.uid,
-            investimentoId: data.investimentoId,
+            nome: data.nome,
+            produto: data.produto,
+            categoria: data.categoria,
             objetivoId: data.objetivoId,
             valor: parseFloat(data.valor),
             data: firebase.firestore.Timestamp.fromDate(new Date(data.data)),
             tipo: data.tipo || 'aporte',
+            instituicao: data.instituicao || '',
             observacoes: data.observacoes || '',
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
         };
 
         const docRef = await db.collection('aportes').add(aporte);
-
-        // Atualizar valor do investimento se necessário
-        if (data.atualizarValor) {
-            const investimento = await db.collection('investimentos').doc(data.investimentoId).get();
-            const valorAtual = investimento.data().valorAtual || 0;
-            const novoValor = data.tipo === 'aporte'
-                ? valorAtual + aporte.valor
-                : valorAtual - aporte.valor;
-
-            await updateInvestimento(data.investimentoId, { valorAtual: novoValor });
-        }
 
         return { id: docRef.id, ...aporte };
     } catch (error) {

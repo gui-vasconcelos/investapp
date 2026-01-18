@@ -63,8 +63,9 @@ async function renderInvestimentos() {
                     <th>Nome</th>
                     <th>Valor Atual</th>
                     <th>Data Aquisição</th>
-                    <th>Corretora</th>
+                    <th>Produto</th>
                     <th>Objetivo</th>
+                    <th>Instituição</th>
                     <th>Criado por</th>
                     <th>Ações</th>
                   </tr>
@@ -76,15 +77,16 @@ async function renderInvestimentos() {
         const objetivo = objetivosMap[inv.objetivoId];
         return `
                     <tr>
-                      <td><strong>${inv.nome}</strong>${inv.produto ? ` <span style="font-size: 0.85rem; color: var(--color-text-muted);">(${inv.produto})</span>` : ''}</td>
+                      <td><strong>${inv.nome}</strong></td>
                       <td>${formatCurrency(inv.valorAtual)}</td>
                       <td>${formatDate(inv.dataAquisicao)}</td>
-                      <td>${inv.corretora || '-'}</td>
+                      <td>${inv.produto || '-'}</td>
                       <td>
                         <span style="font-size: 0.9rem;">
                           ${objetivo ? `${objetivo.icone || '🎯'} ${objetivo.nome}` : '-'}
                         </span>
                       </td>
+                      <td>${inv.instituicao || inv.corretora || '-'}</td>
                       <td>
                         <span class="badge badge-primary" style="font-size: 0.75rem;">
                           ${firstName}
@@ -129,7 +131,11 @@ async function openModalNovoInvestimento() {
         <label class="form-label">Produto</label>
         <select class="form-select" name="produto" required>
           <option value="">Selecione um produto...</option>
-          ${PRODUTOS.sort().map(prod => `<option value="${prod}">${prod}</option>`).join('')}
+          ${Object.entries(PRODUTOS_POR_CATEGORIA).map(([categoria, produtos]) => `
+            <optgroup label="${categoria}">
+              ${produtos.map(prod => `<option value="${prod}">${prod}</option>`).join('')}
+            </optgroup>
+          `).join('')}
         </select>
       </div>
       
@@ -152,8 +158,8 @@ async function openModalNovoInvestimento() {
       </div>
       
       <div class="form-group">
-        <label class="form-label">Corretora (opcional)</label>
-        <input type="text" class="form-input" name="corretora">
+        <label class="form-label">Instituição (opcional)</label>
+        <input type="text" class="form-input" name="instituicao">
       </div>
       
       <div class="form-group">
@@ -186,7 +192,7 @@ async function handleSubmitInvestimento(event) {
     valorAtual: parseFloat(formData.get('valorAtual')),
     dataAquisicao: formData.get('dataAquisicao'),
     objetivoId: formData.get('objetivoId'),
-    corretora: formData.get('corretora') || '',
+    instituicao: formData.get('instituicao') || '',
     observacoes: formData.get('observacoes') || ''
   };
 
@@ -246,8 +252,12 @@ async function editarInvestimento(id) {
                 <label class="form-label">Produto</label>
                 <select class="form-select" name="produto" required>
                   <option value="">Selecione um produto...</option>
-                  ${PRODUTOS.sort().map(prod => `
-                    <option value="${prod}" ${prod === investimento.produto ? 'selected' : ''}>${prod}</option>
+                  ${Object.entries(PRODUTOS_POR_CATEGORIA).map(([categoria, produtos]) => `
+                    <optgroup label="${categoria}">
+                      ${produtos.map(prod => `
+                        <option value="${prod}" ${prod === investimento.produto ? 'selected' : ''}>${prod}</option>
+                      `).join('')}
+                    </optgroup>
                   `).join('')}
                 </select>
               </div>
@@ -273,8 +283,8 @@ async function editarInvestimento(id) {
               </div>
               
               <div class="form-group">
-                <label class="form-label">Corretora (opcional)</label>
-                <input type="text" class="form-input" name="corretora" value="${investimento.corretora || ''}">
+                <label class="form-label">Instituição (opcional)</label>
+                <input type="text" class="form-input" name="instituicao" value="${investimento.instituicao || investimento.corretora || ''}">
               </div>
               
               <div class="form-group">
@@ -312,7 +322,7 @@ async function handleSubmitEditInvestimento(event, id) {
       categoria: getCategoriaFromProduto(produto), // Recalcular categoria
       valorAtual: parseFloat(formData.get('valorAtual')),
       dataAquisicao: firebase.firestore.Timestamp.fromDate(new Date(formData.get('dataAquisicao'))),
-      corretora: formData.get('corretora') || '',
+      instituicao: formData.get('instituicao') || '',
       observacoes: formData.get('observacoes') || '',
       objetivoId: formData.get('objetivoId')
     };
