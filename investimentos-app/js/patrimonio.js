@@ -1,15 +1,6 @@
 // Gestão de Patrimônio
+// CATEGORIAS e PRODUTOS definidos em produtos.js
 
-const CATEGORIAS = [
-  'Renda Fixa',
-  'Ações',
-  'Fundos Imobiliários',
-  'Fundos de Investimento',
-  'Previdência Privada',
-  'Criptomoedas',
-  'Reserva de Emergência',
-  'Outros'
-];
 
 // Renderizar lista de investimentos
 async function renderInvestimentos() {
@@ -85,7 +76,7 @@ async function renderInvestimentos() {
         const objetivo = objetivosMap[inv.objetivoId];
         return `
                     <tr>
-                      <td><strong>${inv.nome}</strong></td>
+                      <td><strong>${inv.nome}</strong>${inv.produto ? ` <span style="font-size: 0.85rem; color: var(--color-text-muted);">(${inv.produto})</span>` : ''}</td>
                       <td>${formatCurrency(inv.valorAtual)}</td>
                       <td>${formatDate(inv.dataAquisicao)}</td>
                       <td>${inv.corretora || '-'}</td>
@@ -135,9 +126,10 @@ async function openModalNovoInvestimento() {
       </div>
       
       <div class="form-group">
-        <label class="form-label">Categoria</label>
-        <select class="form-select" name="categoria" required>
-          ${CATEGORIAS.map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+        <label class="form-label">Produto</label>
+        <select class="form-select" name="produto" required>
+          <option value="">Selecione um produto...</option>
+          ${PRODUTOS.sort().map(prod => `<option value="${prod}">${prod}</option>`).join('')}
         </select>
       </div>
       
@@ -185,7 +177,18 @@ async function handleSubmitInvestimento(event) {
 
   const form = event.target;
   const formData = new FormData(form);
-  const data = Object.fromEntries(formData.entries());
+  const produto = formData.get('produto');
+
+  const data = {
+    nome: formData.get('nome'),
+    produto: produto,
+    categoria: getCategoriaFromProduto(produto), // Calcular categoria automaticamente
+    valorAtual: parseFloat(formData.get('valorAtual')),
+    dataAquisicao: formData.get('dataAquisicao'),
+    objetivoId: formData.get('objetivoId'),
+    corretora: formData.get('corretora') || '',
+    observacoes: formData.get('observacoes') || ''
+  };
 
   try {
     await createInvestimento(data);
@@ -240,10 +243,11 @@ async function editarInvestimento(id) {
               </div>
               
               <div class="form-group">
-                <label class="form-label">Categoria</label>
-                <select class="form-select" name="categoria" required>
-                  ${CATEGORIAS.map(cat => `
-                    <option value="${cat}" ${cat === investimento.categoria ? 'selected' : ''}>${cat}</option>
+                <label class="form-label">Produto</label>
+                <select class="form-select" name="produto" required>
+                  <option value="">Selecione um produto...</option>
+                  ${PRODUTOS.sort().map(prod => `
+                    <option value="${prod}" ${prod === investimento.produto ? 'selected' : ''}>${prod}</option>
                   `).join('')}
                 </select>
               </div>
@@ -298,18 +302,19 @@ async function handleSubmitEditInvestimento(event, id) {
 
   const form = event.target;
   const formData = new FormData(form);
-  const data = Object.fromEntries(formData.entries());
+  const produto = formData.get('produto');
 
   try {
     // Preparar dados para atualização
     const updateData = {
-      nome: data.nome,
-      categoria: data.categoria,
-      valorAtual: parseFloat(data.valorAtual),
-      dataAquisicao: firebase.firestore.Timestamp.fromDate(new Date(data.dataAquisicao)),
-      corretora: data.corretora || '',
-      observacoes: data.observacoes || '',
-      objetivoId: data.objetivoId
+      nome: formData.get('nome'),
+      produto: produto,
+      categoria: getCategoriaFromProduto(produto), // Recalcular categoria
+      valorAtual: parseFloat(formData.get('valorAtual')),
+      dataAquisicao: firebase.firestore.Timestamp.fromDate(new Date(formData.get('dataAquisicao'))),
+      corretora: formData.get('corretora') || '',
+      observacoes: formData.get('observacoes') || '',
+      objetivoId: formData.get('objetivoId')
     };
 
     await updateInvestimento(id, updateData);

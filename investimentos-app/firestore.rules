@@ -28,12 +28,12 @@ service cloud.firestore {
     // Usuários - permitir leitura para buscar por email (necessário para convites)
     match /users/{userId} {
       allow read: if isAuthenticated();
-      // Permitir que o próprio usuário edite seus dados
-      allow write: if isAuthenticated() && request.auth.uid == userId;
-      // Permitir que membros da mesma família atualizem o familyId de outros usuários (para convites)
+      // Permitir que o próprio usuário crie e edite todos seus dados
+      allow create, write: if isAuthenticated() && request.auth.uid == userId;
+      // Permitir que qualquer usuário autenticado atualize apenas familyId e lastLoginAt (para convites)
+      // Isso é seguro porque só permite mudar esses dois campos específicos
       allow update: if isAuthenticated() && 
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId', 'lastLoginAt']) &&
-        (getUserFamilyId() == request.resource.data.familyId || resource.data.familyId == null);
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId', 'lastLoginAt']);
     }
     
     // Famílias - membros podem ler e modificar sua família

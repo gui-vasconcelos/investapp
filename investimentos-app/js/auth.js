@@ -122,16 +122,22 @@ async function inviteFamilyMember(email) {
     if (!user) throw new Error('Usuário não autenticado');
 
     try {
+        console.log('[INVITE] Iniciando convite para:', email);
+
         let userDoc = await db.collection('users').doc(user.uid).get();
         let familyId = userDoc.data()?.familyId;
 
         // Se não tem família, criar uma automaticamente
         if (!familyId) {
+            console.log('[INVITE] Criando família para o usuário');
             familyId = await getOrCreateFamily();
             if (!familyId) {
                 throw new Error('Erro ao criar família');
             }
+            console.log('[INVITE] Família criada:', familyId);
         }
+
+        console.log('[INVITE] FamilyId:', familyId);
 
         // Buscar usuário pelo email
         const usersSnapshot = await db.collection('users').where('email', '==', email).get();
@@ -144,6 +150,8 @@ async function inviteFamilyMember(email) {
         const targetUserId = targetUserDoc.id;
         const targetUserData = targetUserDoc.data();
 
+        console.log('[INVITE] Usuário encontrado:', targetUserId);
+
         // Se o usuário já está nesta família, não fazer nada
         if (targetUserData.familyId === familyId) {
             throw new Error('Este usuário já está nesta família');
@@ -151,24 +159,45 @@ async function inviteFamilyMember(email) {
 
         // Se o usuário está em outra família, removê-lo da família antiga
         if (targetUserData.familyId) {
-            await db.collection('families').doc(targetUserData.familyId).update({
-                members: firebase.firestore.FieldValue.arrayRemove(targetUserId)
+            console.log('[INVITE] Removendo da família antiga:', targetUserData.familyId);
+            try {
+                await db.collection('families').doc(targetUserData.familyId).update({
+                    members: firebase.firestore.FieldValue.arrayRemove(targetUserId)
+                });
+            } catch (error) {
+                console.warn('[INVITE] Erro ao remover da família antiga (pode não existir):', error);
+            }
+        }
+
+        // Verificar se o documento da família existe antes de atualizar
+        const familyDoc = await db.collection('families').doc(familyId).get();
+
+        if (familyDoc.exists) {
+            console.log('[INVITE] Adicionando à família existente');
+            await db.collection('families').doc(familyId).update({
+                members: firebase.firestore.FieldValue.arrayUnion(targetUserId)
+            });
+        } else {
+            console.log('[INVITE] Criando documento da família com membros');
+            // Se o documento não existe, criar com os membros
+            await db.collection('families').doc(familyId).set({
+                name: `Família ${user.displayName || user.email.split('@')[0]}`,
+                members: [user.uid, targetUserId],
+                createdBy: user.uid,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
             });
         }
 
-        // Adicionar à nova família
-        await db.collection('families').doc(familyId).update({
-            members: firebase.firestore.FieldValue.arrayUnion(targetUserId)
-        });
-
         // Atualizar usuário convidado
+        console.log('[INVITE] Atualizando familyId do usuário convidado');
         await db.collection('users').doc(targetUserId).update({
             familyId: familyId
         });
 
+        console.log('[INVITE] Convite concluído com sucesso!');
         return true;
     } catch (error) {
-        console.error('Erro ao convidar membro:', error);
+        console.error('[INVITE] Erro ao convidar membro:', error);
         throw error;
     }
 }

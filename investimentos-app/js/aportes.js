@@ -56,16 +56,127 @@ async function renderAportes() {
               </thead>
               <tbody>
                 ${aportes.map(aporte => {
-      const investimento = investimentosMap[aporte.investimentoId];
       const objetivo = objetivosMap[aporte.objetivoId];
       const isAporte = aporte.tipo === 'aporte';
       const userName = userMap[aporte.userId] || 'Desconhecido';
       const firstName = userName.split(' ')[0];
+      // Suporte para aportes antigos com investimentoId, categoria ou produto
+      const displayName = aporte.produto || aporte.categoria || investimentosMap[aporte.investimentoId]?.nome || 'Desconhecido';
+      const displayCategoria = aporte.categoria || getCategoriaFromProduto(aporte.produto) || investimentosMap[aporte.investimentoId]?.categoria || '';
 
       return `
                     <tr>
                       <td>${formatDate(aporte.data)}</td>
-                      <td><strong>${investimento?.nome || 'Desconhecido'}</strong></td>
+                      <td><strong>${displayName}</strong>${displayCategoria && displayName !== displayCategoria ? ` <span style="font-size: 0.85rem; color: var(--color-text-muted);">(${displayCategoria})</span>` : ''}</td>
+                      <td>
+                        <span style="font-size: 0.9rem;">
+                          ${objetivo ? `${objetivo.icone || '🎯'} ${objetivo.nome}` : '-'}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge badge-${isAporte ? 'success' : 'danger'}">
+                          ${isAporte ? 'Aporte' : 'Resgate'}
+                        </span>
+                      </td>
+                      <td class="${isAporte ? 'stat-change positive' : 'stat-change negative'}">
+                        ${isAporte ? '+' : '-'}${formatCurrency(aporte.valor)}
+                      </td>
+                      <td>
+                        <span class="badge badge-primary" style="font-size: 0.75rem;">
+                          ${firstName}
+                        </span>
+                      </td>
+                      <td>${aporte.observacoes || '-'}</td>
+                      <td>
+                        <button class="btn btn-sm btn-secondary" onclick="editarAporte('${aporte.id}')">
+                          ✏️
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deletarAporte('${aporte.id}')">
+                          🗑️
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+    }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao renderizar aportes:', error);
+  }
+}
+
+// Renderizar lista de aportes
+async function renderAportes() {
+  const container = document.getElementById('aportes-container');
+  if (!container) return;
+
+  try {
+    const aportes = await getAllAportes();
+    const investimentos = await getInvestimentos();
+    const objetivos = await getObjetivos();
+    const membros = await getFamilyMembers();
+
+    if (aportes.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">💸</div>
+          <h3 class="empty-state-title">Nenhum aporte registrado</h3>
+          <p class="empty-state-description">Registre seus aportes e resgates para acompanhar a movimentação</p>
+          <button class="btn btn-primary" onclick="openModalNovoAporte()">
+            Registrar Primeiro Aporte
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    // Criar mapas para lookup rápido
+    const investimentosMap = {};
+    investimentos.forEach(inv => investimentosMap[inv.id] = inv);
+
+    const objetivosMap = {};
+    objetivos.forEach(obj => objetivosMap[obj.id] = obj);
+
+    const userMap = {};
+    membros.forEach(membro => {
+      userMap[membro.id] = membro.displayName || membro.email.split('@')[0];
+    });
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-body" style="padding: 0;">
+          <div class="table-container">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Investimento</th>
+                  <th>Objetivo</th>
+                  <th>Tipo</th>
+                  <th>Valor</th>
+                  <th>Criado por</th>
+                  <th>Observações</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${aportes.map(aporte => {
+      const objetivo = objetivosMap[aporte.objetivoId];
+      const isAporte = aporte.tipo === 'aporte';
+      const userName = userMap[aporte.userId] || 'Desconhecido';
+      const firstName = userName.split(' ')[0];
+      // Suporte para aportes antigos com investimentoId e novos com categoria
+      const displayName = aporte.categoria || investimentosMap[aporte.investimentoId]?.nome || 'Desconhecido';
+      const displayCategoria = aporte.categoria || investimentosMap[aporte.investimentoId]?.categoria || '';
+
+      return `
+                    <tr>
+                      <td>${formatDate(aporte.data)}</td>
+                      <td><strong>${displayName}</strong>${displayCategoria && displayName !== displayCategoria ? ` <span style="font-size: 0.85rem; color: var(--color-text-muted);">(${displayCategoria})</span>` : ''}</td>
                       <td>
                         <span style="font-size: 0.9rem;">
                           ${objetivo ? `${objetivo.icone || '🎯'} ${objetivo.nome}` : '-'}
@@ -109,13 +220,7 @@ async function renderAportes() {
 
 // Abrir modal de novo aporte
 async function openModalNovoAporte() {
-  const investimentos = await getInvestimentos();
   const objetivos = await getObjetivos();
-
-  if (investimentos.length === 0) {
-    showNotification('Primeiro cadastre um investimento', 'warning');
-    return;
-  }
 
   if (objetivos.length === 0) {
     showNotification('Primeiro cadastre um objetivo', 'warning');
@@ -125,11 +230,11 @@ async function openModalNovoAporte() {
   const modal = createModal('Novo Aporte/Resgate', `
     <form id="form-aporte" onsubmit="handleSubmitAporte(event)">
       <div class="form-group">
-        <label class="form-label">Investimento</label>
-        <select class="form-select" name="investimentoId" required>
-          <option value="">Selecione...</option>
-          ${investimentos.map(inv => `
-            <option value="${inv.id}">${inv.nome} - ${inv.categoria}</option>
+        <label class="form-label">Produto</label>
+        <select class="form-select" name="produto" required>
+          <option value="">Selecione um produto...</option>
+          ${PRODUTOS.sort().map(prod => `
+            <option value="${prod}">${prod}</option>
           `).join('')}
         </select>
       </div>
@@ -167,13 +272,6 @@ async function openModalNovoAporte() {
         <textarea class="form-textarea" name="observacoes" rows="2"></textarea>
       </div>
       
-      <div class="form-group">
-        <label style="display: flex; align-items: center; gap: var(--spacing-sm); cursor: pointer;">
-          <input type="checkbox" name="atualizarValor" checked>
-          <span class="form-label" style="margin: 0;">Atualizar valor do investimento automaticamente</span>
-        </label>
-      </div>
-      
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
         <button type="submit" class="btn btn-primary">Salvar</button>
@@ -184,14 +282,24 @@ async function openModalNovoAporte() {
   document.body.appendChild(modal);
 }
 
+
 // Submit do formulário de aporte
 async function handleSubmitAporte(event) {
   event.preventDefault();
 
   const form = event.target;
   const formData = new FormData(form);
-  const data = Object.fromEntries(formData.entries());
-  data.atualizarValor = formData.has('atualizarValor');
+  const produto = formData.get('produto');
+
+  const data = {
+    produto: produto,
+    categoria: getCategoriaFromProduto(produto), // Calcular categoria automaticamente
+    objetivoId: formData.get('objetivoId'),
+    tipo: formData.get('tipo'),
+    valor: parseFloat(formData.get('valor')),
+    data: formData.get('data'),
+    observacoes: formData.get('observacoes') || ''
+  };
 
   try {
     await createAporte(data);
@@ -216,7 +324,6 @@ async function editarAporte(id) {
       return;
     }
 
-    const investimentos = await getInvestimentos();
     const objetivos = await getObjetivos();
 
     const dataFormatted = aporte.data.toDate ?
@@ -226,12 +333,12 @@ async function editarAporte(id) {
     const modal = createModal('Editar Aporte/Resgate', `
             <form id="form-editar-aporte" onsubmit="handleSubmitEditarAporte(event, '${id}')">
                 <div class="form-group">
-                    <label class="form-label">Investimento</label>
-                    <select class="form-select" name="investimentoId" required>
-                        <option value="">Selecione...</option>
-                        ${investimentos.map(inv => `
-                            <option value="${inv.id}" ${inv.id === aporte.investimentoId ? 'selected' : ''}>
-                                ${inv.nome} - ${inv.categoria}
+                    <label class="form-label">Produto</label>
+                    <select class="form-select" name="produto" required>
+                        <option value="">Selecione um produto...</option>
+                        ${PRODUTOS.sort().map(prod => `
+                            <option value="${prod}" ${prod === aporte.produto ? 'selected' : ''}>
+                                ${prod}
                             </option>
                         `).join('')}
                     </select>
@@ -292,8 +399,11 @@ async function handleSubmitEditarAporte(event, id) {
 
   const form = event.target;
   const formData = new FormData(form);
+  const produto = formData.get('produto');
+
   const data = {
-    investimentoId: formData.get('investimentoId'),
+    produto: produto,
+    categoria: getCategoriaFromProduto(produto), // Recalcular categoria
     objetivoId: formData.get('objetivoId'),
     tipo: formData.get('tipo'),
     valor: parseFloat(formData.get('valor')),
