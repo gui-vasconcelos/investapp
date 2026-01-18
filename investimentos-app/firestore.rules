@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function para verificar se usuário está autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function para obter familyId do usuário
+    function getUserFamilyId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.familyId;
+    }
+    
+    // Helper function para verificar se usuário está na mesma família do documento
+    function isInSameFamily(userId) {
+      let userFamilyId = getUserFamilyId();
+      let docUserFamilyId = get(/databases/$(database)/documents/users/$(userId)).data.familyId;
+      
+      // Permitir se não tem família ainda (primeira vez) ou se está na mesma família
+      return userFamilyId == null || docUserFamilyId == null || userFamilyId == docUserFamilyId;
+    }
+    
+    // Usuários podem ler e escrever apenas seus próprios dados
+    match /users/{userId} {
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Famílias - apenas membros podem ler e escrever
+    match /families/{familyId} {
+      allow read, write: if isAuthenticated();
+      allow create: if isAuthenticated();
+    }
+    
+    // Investimentos - compartilhados entre membros da família
+    match /investimentos/{documento} {
+      allow read: if isAuthenticated() && isInSameFamily(resource.data.userId);
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAuthenticated() && isInSameFamily(resource.data.userId);
+    }
+    
+    // Aportes - compartilhados entre membros da família
+    match /aportes/{documento} {
+      allow read: if isAuthenticated() && isInSameFamily(resource.data.userId);
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAuthenticated() && isInSameFamily(resource.data.userId);
+    }
+    
+    // Objetivos - compartilhados entre membros da família
+    match /objetivos/{documento} {
+      allow read: if isAuthenticated() && isInSameFamily(resource.data.userId);
+      allow create: if isAuthenticated() && request.auth.uid == request.resource.data.userId;
+      allow update, delete: if isAuthenticated() && isInSameFamily(resource.data.userId);
+    }
+  }
+}

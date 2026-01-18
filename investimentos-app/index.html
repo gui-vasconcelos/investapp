@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Controle de Investimentos</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+
+    <style>
+        /* Layout Principal */
+        .app-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--color-bg-light);
+            border-right: 1px solid var(--color-border-light);
+            padding: var(--spacing-lg);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-xl);
+            padding-bottom: var(--spacing-lg);
+            border-bottom: 1px solid var(--color-border-light);
+        }
+
+        .sidebar-logo {
+            font-size: 2rem;
+        }
+
+        .sidebar-title {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-bold);
+            margin: 0;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
+            border-radius: var(--radius-md);
+            color: var(--color-text-muted);
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            text-decoration: none;
+        }
+
+        .nav-item:hover {
+            background: var(--color-surface);
+            color: var(--color-text);
+        }
+
+        .nav-item.active {
+            background: var(--color-primary);
+            color: white;
+        }
+
+        .nav-icon {
+            font-size: 1.25rem;
+        }
+
+        .sidebar-footer {
+            padding-top: var(--spacing-lg);
+            border-top: 1px solid var(--color-border-light);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-md);
+            background: var(--color-surface);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: var(--font-weight-bold);
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .user-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-name {
+            font-weight: var(--font-weight-medium);
+            font-size: var(--font-size-sm);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-email {
+            font-size: var(--font-size-xs);
+            color: var(--color-text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Main Content */
+        .main-content {
+            background: var(--color-bg);
+            overflow-y: auto;
+        }
+
+        .header {
+            background: var(--color-bg-light);
+            border-bottom: 1px solid var(--color-border-light);
+            padding: var(--spacing-lg) var(--spacing-xl);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-title {
+            font-size: var(--font-size-2xl);
+            margin: 0;
+        }
+
+        .content {
+            padding: var(--spacing-xl);
+        }
+
+        .section-title {
+            font-size: var(--font-size-xl);
+            margin-bottom: var(--spacing-lg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Seções */
+        .section {
+            margin-bottom: var(--spacing-2xl);
+        }
+
+        .section.hidden {
+            display: none;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-2xl);
+        }
+
+        /* Objetivo Card Custom */
+        .objetivo-card {
+            background: var(--color-bg-light);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            transition: all var(--transition-base);
+        }
+
+        .objetivo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .objetivo-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .objetivo-info {
+            flex: 1;
+        }
+
+        .objetivo-nome {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+            margin-bottom: var(--spacing-xs);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .objetivo-prazo {
+            font-size: var(--font-size-sm);
+            color: var(--color-text-muted);
+        }
+
+        .objetivo-valor {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-bold);
+            margin: var(--spacing-md) 0;
+        }
+
+        .objetivo-progress-container {
+            margin-top: var(--spacing-md);
+        }
+
+        .objetivo-progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-sm);
+            font-size: var(--font-size-sm);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                display: none;
+            }
+
+            .content {
+                padding: var(--spacing-lg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">💰</div>
+                <h2 class="sidebar-title">Investimentos</h2>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a class="nav-item active" data-section="dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a class="nav-item" data-section="aportes">
+                    <span class="nav-icon">💸</span>
+                    <span>Aportes</span>
+                </a>
+                <a class="nav-item" data-section="patrimonio">
+                    <span class="nav-icon">💼</span>
+                    <span>Patrimônio</span>
+                </a>
+                <a class="nav-item" data-section="objetivos">
+                    <span class="nav-icon">🎯</span>
+                    <span>Objetivos</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-profile" id="user-profile">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div class="user-info">
+                        <div class="user-name" id="user-name">Carregando...</div>
+                        <div class="user-email" id="user-email"></div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" style="width: 100%; margin-bottom: var(--spacing-sm);"
+                    onclick="openFamilyModal()">
+                    👥 Gerenciar Família
+                </button>
+                <button class="btn btn-secondary" style="width: 100%;" onclick="handleLogout()">
+                    Sair
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <h1 class="header-title" id="header-title">Dashboard</h1>
+                <div id="header-actions"></div>
+            </header>
+
+            <div class="content">
+                <!-- Dashboard Section -->
+                <section id="section-dashboard" class="section">
+                    <div class="stats-grid" id="stats-grid">
+                        <!-- Stats serão inseridos via JavaScript -->
+                    </div>
+
+                    <div class="grid grid-cols-2">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Distribuição por Categoria</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-categoria"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Evolução Patrimonial</h3>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="chart-evolucao"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-lg">
+                        <div class="card-header">
+                            <h3 class="card-title">Objetivos</h3>
+                        </div>
+                        <div class="card-body" id="dashboard-objetivos">
+                            <!-- Objetivos serão inseridos via JavaScript -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Patrimônio Section -->
+                <section id="section-patrimonio" class="section hidden">
+                    <h2 class="section-title">
+                        <span>Meus Investimentos</span>
+                        <button class="btn btn-primary" onclick="openModalNovoInvestimento()">
+                            ➕ Novo Investimento
+                        </button>
+                    </h2>
+
+                    <div id="investimentos-container">
+                        <!-- Investimentos serão inseridos via JavaScript -->
+                    </div>
+                </section>
+
+                <!-- Aportes Section -->
+                <section id="section-aportes" class="section hidden">
+                    <h2 class="section-title">
+                        <span>Histórico de Aportes</span>
+                        <button class="btn btn-primary" onclick="openModalNovoAporte()">
+                            ➕ Novo Aporte
+                        </button>
+                    </h2>
+
+                    <div id="aportes-container">
+                        <!-- Aportes serão inseridos via JavaScript -->
+                    </div>
+                </section>
+
+                <!-- Objetivos Section -->
+                <section id="section-objetivos" class="section hidden">
+                    <h2 class="section-title">
+                        <span>Meus Objetivos</span>
+                        <button class="btn btn-primary" onclick="openModalNovoObjetivo()">
+                            ➕ Novo Objetivo
+                        </button>
+                    </h2>
+
+                    <div class="grid grid-cols-2" id="objetivos-container">
+                        <!-- Objetivos serão inseridos via JavaScript -->
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- App Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/database.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/patrimonio.js"></script>
+    <script src="js/aportes.js"></script>
+    <script src="js/objetivos.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
