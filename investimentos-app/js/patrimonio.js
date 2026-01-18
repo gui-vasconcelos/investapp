@@ -33,6 +33,20 @@ async function renderInvestimentos() {
       return;
     }
 
+    // Buscar dados dos usuários (membros da família)
+    const membros = await getFamilyMembers();
+    const userMap = {};
+    membros.forEach(membro => {
+      userMap[membro.id] = membro.displayName || membro.email.split('@')[0];
+    });
+
+    // Buscar objetivos
+    const objetivos = await getObjetivos();
+    const objetivosMap = {};
+    objetivos.forEach(obj => {
+      objetivosMap[obj.id] = obj;
+    });
+
     // Agrupar por categoria
     const grouped = investimentos.reduce((acc, inv) => {
       const cat = inv.categoria || 'Outros';
@@ -59,16 +73,32 @@ async function renderInvestimentos() {
                     <th>Valor Atual</th>
                     <th>Data Aquisição</th>
                     <th>Corretora</th>
+                    <th>Objetivo</th>
+                    <th>Criado por</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${invs.map(inv => `
+                  ${invs.map(inv => {
+        const userName = userMap[inv.userId] || 'Desconhecido';
+        const firstName = userName.split(' ')[0];
+        const objetivo = objetivosMap[inv.objetivoId];
+        return `
                     <tr>
                       <td><strong>${inv.nome}</strong></td>
                       <td>${formatCurrency(inv.valorAtual)}</td>
                       <td>${formatDate(inv.dataAquisicao)}</td>
                       <td>${inv.corretora || '-'}</td>
+                      <td>
+                        <span style="font-size: 0.9rem;">
+                          ${objetivo ? `${objetivo.icone || '🎯'} ${objetivo.nome}` : '-'}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge badge-primary" style="font-size: 0.75rem;">
+                          ${firstName}
+                        </span>
+                      </td>
                       <td>
                         <button class="btn btn-sm btn-secondary" onclick="editarInvestimento('${inv.id}')">
                           ✏️
@@ -78,7 +108,7 @@ async function renderInvestimentos() {
                         </button>
                       </td>
                     </tr>
-                  `).join('')}
+                  `}).join('')}
                 </tbody>
               </table>
             </div>
@@ -90,6 +120,7 @@ async function renderInvestimentos() {
     console.error('Erro ao renderizar investimentos:', error);
   }
 }
+
 
 // Abrir modal de novo investimento
 async function openModalNovoInvestimento() {

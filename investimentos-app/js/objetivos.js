@@ -200,7 +200,101 @@ async function deletarObjetivo(id, nome) {
   }
 }
 
-// Editar objetivo (simplificado)
-function editarObjetivo(id) {
-  showNotification('Funcionalidade de edição será implementada em breve', 'info');
+// Editar objetivo
+async function editarObjetivo(id) {
+  try {
+    // Buscar o objetivo atual
+    const objetivos = await getObjetivos();
+    const objetivo = objetivos.find(obj => obj.id === id);
+    
+    if (!objetivo) {
+      showNotification('Objetivo não encontrado', 'danger');
+      return;
+    }
+
+    // Converter timestamp para formato de data HTML5
+    const prazoDate = objetivo.prazo.toDate ? objetivo.prazo.toDate() : new Date(objetivo.prazo);
+    const prazoFormatted = prazoDate.toISOString().split('T')[0];
+
+    const modal = createModal('Editar Objetivo', `
+      <form id="form-editar-objetivo" onsubmit="handleSubmitEditarObjetivo(event, '${id}')">
+        <div class="form-group">
+          <label class="form-label">Nome do Objetivo</label>
+          <input type="text" class="form-input" name="nome" value="${objetivo.nome}" placeholder="Ex: Comprar Casa" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Ícone</label>
+          <div style="display: flex; gap: var(--spacing-sm); flex-wrap: wrap;">
+            ${ICONES_OBJETIVOS.map(icone => `
+              <label style="cursor: pointer;">
+                <input type="radio" name="icone" value="${icone}" style="display: none;" ${icone === objetivo.icone ? 'checked' : ''}>
+                <span style="font-size: 2rem; padding: var(--spacing-sm); border-radius: var(--radius-md); display: inline-block; transition: all var(--transition-fast); ${icone === objetivo.icone ? 'background: var(--color-surface);' : ''}" 
+                      onmouseover="this.style.background='var(--color-surface)'" 
+                      onmouseout="this.style.background='${icone === objetivo.icone ? 'var(--color-surface)' : 'transparent'}'"
+                      onclick="this.parentElement.querySelector('input').checked = true; document.querySelectorAll('[name=icone]').forEach(r => r.parentElement.querySelector('span').style.background = r.checked ? 'var(--color-surface)' : 'transparent')">
+                  ${icone}
+                </span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Valor Alvo (R$)</label>
+          <input type="number" class="form-input" name="valorAlvo" step="0.01" value="${objetivo.valorAlvo}" placeholder="500000.00" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Prazo</label>
+          <input type="date" class="form-input" name="prazo" value="${prazoFormatted}" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">Prioridade</label>
+          <select class="form-select" name="prioridade" required>
+            <option value="baixa" ${objetivo.prioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
+            <option value="media" ${objetivo.prioridade === 'media' ? 'selected' : ''}>Média</option>
+            <option value="alta" ${objetivo.prioridade === 'alta' ? 'selected' : ''}>Alta</option>
+          </select>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    `);
+
+    document.body.appendChild(modal);
+  } catch (error) {
+    console.error('Erro ao abrir modal de edição:', error);
+    showNotification('Erro ao carregar objetivo para edição', 'danger');
+  }
+}
+
+// Submit do formulário de editar objetivo
+async function handleSubmitEditarObjetivo(event, id) {
+  event.preventDefault();
+
+  const form = event.target;
+  const formData = new FormData(form);
+  const data = {
+    nome: formData.get('nome'),
+    icone: formData.get('icone'),
+    valorAlvo: parseFloat(formData.get('valorAlvo')),
+    prazo: firebase.firestore.Timestamp.fromDate(new Date(formData.get('prazo'))),
+    prioridade: formData.get('prioridade')
+  };
+
+  try {
+    await updateObjetivo(id, data);
+    closeModal();
+    await renderObjetivos();
+    await initDashboard();
+    showNotification('Objetivo atualizado com sucesso!', 'success');
+  } catch (error) {
+    console.error('Erro ao atualizar objetivo:', error);
+    showNotification('Erro ao atualizar objetivo', 'danger');
+  }
 }

@@ -15,6 +15,7 @@ async function initDashboard() {
     dashboardData.objetivos = await getObjetivos();
 
     // Renderizar componentes
+    await renderPatrimonioPorUsuario();
     renderStats();
     renderDashboardObjetivos();
     updateCharts(dashboardData.investimentos, dashboardData.aportes);
@@ -22,6 +23,67 @@ async function initDashboard() {
     console.error('Erro ao inicializar dashboard:', error);
   }
 }
+
+// Renderizar patrimônio por usuário
+async function renderPatrimonioPorUsuario() {
+  const container = document.getElementById('patrimonio-usuarios');
+  if (!container) return;
+
+  try {
+    const membros = await getFamilyMembers();
+
+    // Calcular patrimônio por usuário
+    const patrimoniosPorUsuario = membros.map(membro => {
+      const investimentosUsuario = dashboardData.investimentos.filter(
+        inv => inv.userId === membro.id
+      );
+      const total = investimentosUsuario.reduce((sum, inv) => sum + (inv.valorAtual || 0), 0);
+
+      return {
+        id: membro.id,
+        nome: membro.displayName || membro.email.split('@')[0],
+        total: total
+      };
+    });
+
+    // Calcular total da família
+    const totalFamilia = patrimoniosPorUsuario.reduce((sum, p) => sum + p.total, 0);
+
+    // Renderizar cards
+    container.innerHTML = `
+      <div class="patrimonio-usuarios-grid">
+        ${patrimoniosPorUsuario.map(p => {
+      const firstName = p.nome.split(' ')[0];
+      const percentual = totalFamilia > 0 ? (p.total / totalFamilia * 100) : 0;
+
+      return `
+            <div class="patrimonio-usuario-card">
+              <div class="patrimonio-usuario-header">
+                <div class="user-avatar-small">${firstName.charAt(0).toUpperCase()}</div>
+                <div>
+                  <div class="patrimonio-usuario-nome">${firstName}</div>
+                  <div class="patrimonio-usuario-percentual">${percentual.toFixed(1)}% do total</div>
+                </div>
+              </div>
+              <div class="patrimonio-usuario-valor">${formatCurrency(p.total)}</div>
+            </div>
+          `;
+    }).join('')}
+        
+        <div class="patrimonio-total-card">
+          <div class="patrimonio-total-header">
+            <div class="patrimonio-total-icon">👨‍👩‍👧‍👦</div>
+            <div class="patrimonio-total-label">Patrimônio Total da Família</div>
+          </div>
+          <div class="patrimonio-total-valor">${formatCurrency(totalFamilia)}</div>
+        </div>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Erro ao renderizar patrimônio por usuário:', error);
+  }
+}
+
 
 // Renderizar cards de estatísticas
 function renderStats() {

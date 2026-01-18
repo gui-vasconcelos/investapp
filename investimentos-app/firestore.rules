@@ -20,16 +20,31 @@ service cloud.firestore {
       return userFamilyId == null || docUserFamilyId == null || userFamilyId == docUserFamilyId;
     }
     
-    // Usuários podem ler e escrever apenas seus próprios dados
-    match /users/{userId} {
-      allow read: if isAuthenticated() && request.auth.uid == userId;
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+    // Helper function para verificar se usuário é membro de uma família
+    function isFamilyMember(familyId) {
+      return isAuthenticated() && getUserFamilyId() == familyId;
     }
     
-    // Famílias - apenas membros podem ler e escrever
+    // Usuários - permitir leitura para buscar por email (necessário para convites)
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      // Permitir que o próprio usuário edite seus dados
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+      // Permitir que membros da mesma família atualizem o familyId de outros usuários (para convites)
+      allow update: if isAuthenticated() && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['familyId', 'lastLoginAt']) &&
+        (getUserFamilyId() == request.resource.data.familyId || resource.data.familyId == null);
+    }
+    
+    // Famílias - membros podem ler e modificar sua família
     match /families/{familyId} {
-      allow read, write: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        isFamilyMember(familyId) || 
+        getUserFamilyId() == null
+      );
       allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && isFamilyMember(familyId);
+      allow delete: if isAuthenticated() && isFamilyMember(familyId);
     }
     
     // Investimentos - compartilhados entre membros da família

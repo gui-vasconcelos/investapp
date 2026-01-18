@@ -2,123 +2,135 @@
 
 // Inicialização
 document.addEventListener('DOMContentLoaded', () => {
-    // Aguardar autenticação
-    auth.onAuthStateChanged((user) => {
-        if (user) {
-            initApp();
-        }
-    });
+  // Aguardar autenticação
+  auth.onAuthStateChanged((user) => {
+    if (user) {
+      initApp();
+    }
+  });
 });
 
 // Inicializar aplicação
 async function initApp() {
-    // Atualizar perfil do usuário
-    updateUserProfile();
+  // Atualizar perfil do usuário
+  updateUserProfile();
 
-    // Configurar navegação
-    setupNavigation();
+  // Configurar navegação
+  setupNavigation();
 
-    // Carregar dashboard inicial
-    await initDashboard();
+  // Carregar dashboard inicial
+  await initDashboard();
 }
 
 // Atualizar perfil do usuário na sidebar
 function updateUserProfile() {
-    const user = getCurrentUser();
-    if (!user) return;
+  const user = getCurrentUser();
+  if (!user) return;
 
-    const nameEl = document.getElementById('user-name');
-    const emailEl = document.getElementById('user-email');
-    const avatarEl = document.getElementById('user-avatar');
+  const nameEl = document.getElementById('user-name');
+  const emailEl = document.getElementById('user-email');
+  const avatarEl = document.getElementById('user-avatar');
 
-    if (nameEl) nameEl.textContent = user.displayName || 'Usuário';
-    if (emailEl) emailEl.textContent = user.email || '';
+  if (nameEl) nameEl.textContent = user.displayName || 'Usuário';
+  if (emailEl) emailEl.textContent = user.email || '';
 
-    if (avatarEl) {
-        if (user.photoURL) {
-            avatarEl.innerHTML = `<img src="${user.photoURL}" alt="${user.displayName}">`;
-        } else {
-            const initial = (user.displayName || user.email || 'U').charAt(0).toUpperCase();
-            avatarEl.textContent = initial;
-        }
+  if (avatarEl) {
+    if (user.photoURL) {
+      avatarEl.innerHTML = `<img src="${user.photoURL}" alt="${user.displayName}">`;
+    } else {
+      const initial = (user.displayName || user.email || 'U').charAt(0).toUpperCase();
+      avatarEl.textContent = initial;
     }
+  }
 }
 
 // Configurar navegação entre seções
 function setupNavigation() {
-    const navItems = document.querySelectorAll('.nav-item');
+  const navItems = document.querySelectorAll('.nav-item');
 
-    navItems.forEach(item => {
-        item.addEventListener('click', async (e) => {
-            e.preventDefault();
-            const sectionName = item.getAttribute('data-section');
-            await navigateTo(sectionName);
-        });
+  navItems.forEach(item => {
+    item.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const sectionName = item.getAttribute('data-section');
+      await navigateTo(sectionName);
     });
+  });
 }
 
 // Navegar para seção
 async function navigateTo(sectionName) {
-    // Atualizar nav ativo
-    document.querySelectorAll('.nav-item').forEach(item => {
-        item.classList.remove('active');
-    });
-    document.querySelector(`[data-section="${sectionName}"]`)?.classList.add('active');
+  // Atualizar nav ativo
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.remove('active');
+  });
+  document.querySelector(`[data-section="${sectionName}"]`)?.classList.add('active');
 
-    // Mostrar seção
-    document.querySelectorAll('.section').forEach(section => {
-        section.classList.add('hidden');
-    });
-    document.getElementById(`section-${sectionName}`)?.classList.remove('hidden');
+  // Mostrar seção
+  document.querySelectorAll('.section').forEach(section => {
+    section.classList.add('hidden');
+  });
+  document.getElementById(`section-${sectionName}`)?.classList.remove('hidden');
 
-    // Atualizar título
-    const titles = {
-        dashboard: 'Dashboard',
-        patrimonio: 'Meu Patrimônio',
-        aportes: 'Aportes e Resgates',
-        objetivos: 'Meus Objetivos'
-    };
-    const headerTitle = document.getElementById('header-title');
-    if (headerTitle) headerTitle.textContent = titles[sectionName] || 'Dashboard';
+  // Atualizar título
+  const titles = {
+    dashboard: 'Dashboard',
+    patrimonio: 'Meu Patrimônio',
+    aportes: 'Aportes e Resgates',
+    objetivos: 'Meus Objetivos'
+  };
+  const headerTitle = document.getElementById('header-title');
+  if (headerTitle) headerTitle.textContent = titles[sectionName] || 'Dashboard';
 
-    // Carregar dados da seção
-    switch (sectionName) {
-        case 'dashboard':
-            await initDashboard();
-            break;
-        case 'patrimonio':
-            await renderInvestimentos();
-            break;
-        case 'aportes':
-            await renderAportes();
-            break;
-        case 'objetivos':
-            await renderObjetivos();
-            break;
-    }
+  // Carregar dados da seção
+  switch (sectionName) {
+    case 'dashboard':
+      await initDashboard();
+      break;
+    case 'patrimonio':
+      await renderInvestimentos();
+      break;
+    case 'aportes':
+      await renderAportes();
+      break;
+    case 'objetivos':
+      await renderObjetivos();
+      break;
+  }
 }
 
 // Logout
 async function handleLogout() {
-    if (!confirm('Tem certeza que deseja sair?')) return;
+  const modal = createModal('Confirmar Saída', `
+        <p style="margin-bottom: var(--spacing-lg);">Tem certeza que deseja sair?</p>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+            <button type="button" class="btn btn-danger" onclick="confirmLogout()">Sair</button>
+        </div>
+    `);
 
-    try {
-        await logout();
-    } catch (error) {
-        console.error('Erro ao fazer logout:', error);
-        showNotification('Erro ao sair', 'danger');
-    }
+  document.body.appendChild(modal);
+}
+
+// Confirmar logout
+async function confirmLogout() {
+  try {
+    closeModal();
+    await logout();
+  } catch (error) {
+    console.error('Erro ao fazer logout:', error);
+    showNotification('Erro ao sair', 'danger');
+  }
 }
 
 // Utilitários de UI
 
 // Criar modal
 function createModal(title, content) {
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.id = 'modal-overlay';
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'modal-overlay';
 
-    overlay.innerHTML = `
+  overlay.innerHTML = `
     <div class="modal">
       <div class="modal-header">
         <h2 class="modal-title">${title}</h2>
@@ -130,32 +142,32 @@ function createModal(title, content) {
     </div>
   `;
 
-    // Fechar ao clicar no overlay
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-            closeModal();
-        }
-    });
+  // Fechar ao clicar no overlay
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) {
+      closeModal();
+    }
+  });
 
-    return overlay;
+  return overlay;
 }
 
 // Fechar modal
 function closeModal() {
-    const modal = document.getElementById('modal-overlay');
-    if (modal) modal.remove();
+  const modal = document.getElementById('modal-overlay');
+  if (modal) modal.remove();
 }
 
 // Mostrar notificação
 function showNotification(message, type = 'info') {
-    // Remover notificação anterior se existir
-    const existing = document.getElementById('notification');
-    if (existing) existing.remove();
+  // Remover notificação anterior se existir
+  const existing = document.getElementById('notification');
+  if (existing) existing.remove();
 
-    const notification = document.createElement('div');
-    notification.id = 'notification';
-    notification.className = `alert alert-${type}`;
-    notification.style.cssText = `
+  const notification = document.createElement('div');
+  notification.id = 'notification';
+  notification.className = `alert alert-${type}`;
+  notification.style.cssText = `
     position: fixed;
     top: var(--spacing-lg);
     right: var(--spacing-lg);
@@ -163,22 +175,22 @@ function showNotification(message, type = 'info') {
     min-width: 300px;
     animation: slideIn var(--transition-base) ease-out;
   `;
-    notification.textContent = message;
+  notification.textContent = message;
 
-    document.body.appendChild(notification);
+  document.body.appendChild(notification);
 
-    // Remover após 3 segundos
-    setTimeout(() => {
-        notification.style.animation = 'fadeOut var(--transition-base) ease-out';
-        setTimeout(() => notification.remove(), 250);
-    }, 3000);
+  // Remover após 3 segundos
+  setTimeout(() => {
+    notification.style.animation = 'fadeOut var(--transition-base) ease-out';
+    setTimeout(() => notification.remove(), 250);
+  }, 3000);
 }
 
 // Abrir modal de gerenciamento familiar
 async function openFamilyModal() {
-    const members = await getFamilyMembers();
+  const members = await getFamilyMembers();
 
-    const modal = createModal('Gerenciar Família', `
+  const modal = createModal('Gerenciar Família', `
     <div style="margin-bottom: var(--spacing-lg);">
       <h4 style="margin-bottom: var(--spacing-md);">Membros da Família</h4>
       <div id="family-members-list">
@@ -214,24 +226,71 @@ async function openFamilyModal() {
     </div>
   `);
 
-    document.body.appendChild(modal);
+  document.body.appendChild(modal);
 }
 
 // Convidar membro
 async function handleInviteMember(event) {
-    event.preventDefault();
+  event.preventDefault();
 
-    const email = document.getElementById('invite-email').value;
+  const emailInput = document.getElementById('invite-email');
+  const email = emailInput.value.trim();
 
-    try {
-        await inviteFamilyMember(email);
-        showNotification(`${email} foi adicionado à família!`, 'success');
-        closeModal();
-    } catch (error) {
-        showNotification(error.message, 'danger');
+  // Validação básica
+  if (!email) {
+    showNotification('Por favor, insira um email válido', 'warning');
+    return;
+  }
+
+  // Verificar se não está tentando convidar a si mesmo
+  const currentUser = getCurrentUser();
+  if (currentUser && currentUser.email === email) {
+    showNotification('Você não pode convidar a si mesmo!', 'warning');
+    return;
+  }
+
+  try {
+    // Mostrar feedback de carregamento
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    const originalText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Convidando...';
+
+    await inviteFamilyMember(email);
+
+    showNotification(`${email} foi adicionado à família com sucesso!`, 'success');
+
+    // Limpar campo e fechar modal
+    emailInput.value = '';
+    closeModal();
+
+    // Reabrir modal para mostrar membro atualizado (opcional)
+    setTimeout(() => openFamilyModal(), 500);
+  } catch (error) {
+    console.error('Erro ao convidar:', error);
+
+    // Mensagens de erro mais amigáveis
+    let errorMessage = error.message;
+
+    if (error.message.includes('Usuário não encontrado')) {
+      errorMessage = `⚠️ ${email} ainda não tem uma conta. A pessoa precisa fazer login no app pelo menos uma vez antes de ser convidada.`;
+    } else if (error.message.includes('já está nesta família')) {
+      errorMessage = `ℹ️ ${email} já faz parte desta família!`;
     }
+
+    showNotification(errorMessage, 'warning');
+
+    // Restaurar botão
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalText || 'Convidar';
+    }
+  }
 }
 
 // Exportar funções para uso global
+window.handleLogout = handleLogout;
+window.confirmLogout = confirmLogout;
 window.openFamilyModal = openFamilyModal;
 window.handleInviteMember = handleInviteMember;

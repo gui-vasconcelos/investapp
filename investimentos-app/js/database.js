@@ -10,14 +10,9 @@ async function getUserIds() {
         const userDoc = await db.collection('users').doc(user.uid).get();
         const familyId = userDoc.data()?.familyId;
 
-        // Se não tem família, criar uma
+        // Se não tem família, retornar apenas o próprio usuário
         if (!familyId) {
-            const newFamilyId = await getOrCreateFamily();
-            if (!newFamilyId) return [user.uid];
-
-            // Buscar membros da nova família
-            const familyDoc = await db.collection('families').doc(newFamilyId).get();
-            return familyDoc.data()?.members || [user.uid];
+            return [user.uid];
         }
 
         // Buscar membros da família existente
@@ -117,9 +112,15 @@ async function createAporte(data) {
         const user = getCurrentUser();
         if (!user) throw new Error('Usuário não autenticado');
 
+        // Validar que objetivo foi selecionado
+        if (!data.objetivoId) {
+            throw new Error('É necessário selecionar um objetivo para o aporte');
+        }
+
         const aporte = {
             userId: user.uid,
             investimentoId: data.investimentoId,
+            objetivoId: data.objetivoId,
             valor: parseFloat(data.valor),
             data: firebase.firestore.Timestamp.fromDate(new Date(data.data)),
             tipo: data.tipo || 'aporte',
@@ -143,6 +144,22 @@ async function createAporte(data) {
         return { id: docRef.id, ...aporte };
     } catch (error) {
         console.error('Erro ao criar aporte:', error);
+        throw error;
+    }
+}
+
+// Atualizar aporte
+async function updateAporte(id, data) {
+    try {
+        const updateData = {
+            ...data,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        await db.collection('aportes').doc(id).update(updateData);
+        return true;
+    } catch (error) {
+        console.error('Erro ao atualizar aporte:', error);
         throw error;
     }
 }
@@ -183,6 +200,7 @@ async function getAllAportes() {
         throw error;
     }
 }
+
 
 // ============ OBJETIVOS ============
 

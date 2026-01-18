@@ -122,11 +122,15 @@ async function inviteFamilyMember(email) {
     if (!user) throw new Error('Usuário não autenticado');
 
     try {
-        const userDoc = await db.collection('users').doc(user.uid).get();
-        const familyId = userDoc.data().familyId;
+        let userDoc = await db.collection('users').doc(user.uid).get();
+        let familyId = userDoc.data()?.familyId;
 
+        // Se não tem família, criar uma automaticamente
         if (!familyId) {
-            throw new Error('Você precisa estar em uma família primeiro');
+            familyId = await getOrCreateFamily();
+            if (!familyId) {
+                throw new Error('Erro ao criar família');
+            }
         }
 
         // Buscar usuário pelo email
@@ -138,13 +142,21 @@ async function inviteFamilyMember(email) {
 
         const targetUserDoc = usersSnapshot.docs[0];
         const targetUserId = targetUserDoc.id;
+        const targetUserData = targetUserDoc.data();
 
-        // Verificar se já está em uma família
-        if (targetUserDoc.data().familyId) {
-            throw new Error('Este usuário já está em outra família');
+        // Se o usuário já está nesta família, não fazer nada
+        if (targetUserData.familyId === familyId) {
+            throw new Error('Este usuário já está nesta família');
         }
 
-        // Adicionar à família
+        // Se o usuário está em outra família, removê-lo da família antiga
+        if (targetUserData.familyId) {
+            await db.collection('families').doc(targetUserData.familyId).update({
+                members: firebase.firestore.FieldValue.arrayRemove(targetUserId)
+            });
+        }
+
+        // Adicionar à nova família
         await db.collection('families').doc(familyId).update({
             members: firebase.firestore.FieldValue.arrayUnion(targetUserId)
         });
@@ -168,23 +180,71 @@ async function getFamilyMembers() {
 
     try {
         const userDoc = await db.collection('users').doc(user.uid).get();
-        const familyId = userDoc.data().familyId;
+        const userData = userDoc.data();
 
-        if (!familyId) return [user];
+        if (!userData) {
+            console.error('Dados do usuário não encontrados');
+            return [];
+        }
+
+        const familyId = userData.familyId;
+
+        // Se não tem família, criar uma automaticamente
+        if (!familyId) {
+            const newFamilyId = await getOrCreateFamily();
+            if (newFamilyId) {
+                // Retornar apenas o usuário atual
+                return [{
+                    id: user.uid,
+                    uid: user.uid,
+                    email: user.email,
+                    displayName: user.displayName,
+                    photoURL: user.photoURL
+                }];
+            }
+            return [];
+        }
 
         const familyDoc = await db.collection('families').doc(familyId).get();
-        const memberIds = familyDoc.data().members || [];
+
+        // Verificar se o documento da família existe
+        if (!familyDoc.exists) {
+            console.error('Documento da família não encontrado');
+            // Criar nova família
+            await getOrCreateFamily();
+            return [{
+                id: user.uid,
+                uid: user.uid,
+                email: user.email,
+                displayName: user.displayName,
+                photoURL: user.photoURL
+            }];
+        }
+
+        const familyData = familyDoc.data();
+        const memberIds = familyData?.members || [];
 
         const members = await Promise.all(
             memberIds.map(async (memberId) => {
                 const memberDoc = await db.collection('users').doc(memberId).get();
-                return { id: memberId, ...memberDoc.data() };
+                if (memberDoc.exists) {
+                    return { id: memberId, ...memberDoc.data() };
+                }
+                return null;
             })
         );
 
-        return members;
+        // Filtrar membros nulos (caso algum documento não exista)
+        return members.filter(m => m !== null);
     } catch (error) {
         console.error('Erro ao obter membros da família:', error);
-        return [user];
+        // Em caso de erro, retornar pelo menos o usuário atual
+        return [{
+            id: user.uid,
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+            photoURL: user.photoURL
+        }];
     }
 }
