@@ -72,11 +72,14 @@ async function navigateTo(sectionName) {
   document.getElementById(`section-${sectionName}`)?.classList.remove('hidden');
 
   // Atualizar título
+  // Atualizar título
   const titles = {
     dashboard: 'Dashboard',
     patrimonio: 'Meu Patrimônio',
     aportes: 'Aportes e Resgates',
-    objetivos: 'Meus Objetivos'
+    objetivos: 'Meus Objetivos',
+    setup: 'Configurações do Sistema',
+    simulador: 'Simulador FIRE'
   };
   const headerTitle = document.getElementById('header-title');
   if (headerTitle) headerTitle.textContent = titles[sectionName] || 'Dashboard';
@@ -94,6 +97,18 @@ async function navigateTo(sectionName) {
       break;
     case 'objetivos':
       await renderObjetivos();
+      break;
+    case 'simulador':
+      // Garante que o script foi carregado e renderiza
+      if (typeof initSimulador === 'function') {
+        await initSimulador();
+      } else {
+        console.error('initSimulador não está definido!');
+        alert('Erro: O script do Simulador não foi carregado corretamente. Verifique o console.');
+      }
+      break;
+    case 'setup':
+      await initSetup();
       break;
   }
 }
@@ -142,11 +157,24 @@ function createModal(title, content) {
     </div>
   `;
 
-  // Fechar ao clicar no overlay
+  // Rastrear onde o clique começou
+  let isMouseDownOnOverlay = false;
+
+  overlay.addEventListener('mousedown', (e) => {
+    isMouseDownOnOverlay = (e.target === overlay);
+  });
+
+  // Fechar APENAS se o clique começou e terminou no overlay
   overlay.addEventListener('click', (e) => {
-    if (e.target === overlay) {
+    if (e.target === overlay && isMouseDownOnOverlay) {
       closeModal();
     }
+  });
+
+  // Remover listeners antigos ou redundantes se houver
+  const modalContainer = overlay.querySelector('.modal');
+  modalContainer.addEventListener('click', (e) => {
+    e.stopPropagation();
   });
 
   return overlay;

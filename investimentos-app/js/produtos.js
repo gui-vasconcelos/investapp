@@ -18,6 +18,7 @@ const PRODUTOS_POR_CATEGORIA = {
         'ETF Nacional',
         'Fundo Multimercado',
         'Fundo Imobiliário',
+        'FIIAgro',
         'ETF Estrangeiro',
         'Criptomoeda'
     ],

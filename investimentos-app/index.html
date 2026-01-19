@@ -162,12 +162,12 @@
         }
 
         .content {
-            padding: var(--spacing-xl);
+            padding: var(--spacing-2xl);
         }
 
         .section-title {
             font-size: var(--font-size-xl);
-            margin-bottom: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -175,7 +175,7 @@
 
         /* Seções */
         .section {
-            margin-bottom: var(--spacing-2xl);
+            margin-bottom: 3rem;
         }
 
         .section.hidden {
@@ -186,7 +186,7 @@
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: var(--spacing-lg);
+            gap: var(--spacing-xl);
             margin-bottom: var(--spacing-2xl);
         }
 
@@ -194,7 +194,7 @@
         .objetivo-card {
             background: var(--color-bg-light);
             border-radius: var(--radius-lg);
-            padding: var(--spacing-lg);
+            padding: var(--spacing-xl);
             box-shadow: var(--shadow-md);
             transition: all var(--transition-base);
         }
@@ -250,13 +250,13 @@
         .patrimonio-usuarios-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: var(--spacing-lg);
+            gap: var(--spacing-xl);
         }
 
         .patrimonio-usuario-card {
             background: var(--color-bg-light);
             border-radius: var(--radius-lg);
-            padding: var(--spacing-lg);
+            padding: var(--spacing-xl);
             box-shadow: var(--shadow-md);
             transition: all var(--transition-base);
             border: 2px solid transparent;
@@ -388,6 +388,14 @@
                     <span class="nav-icon">🎯</span>
                     <span>Objetivos</span>
                 </a>
+                <a class="nav-item" data-section="setup">
+                    <span class="nav-icon">⚙️</span>
+                    <span>Setup</span>
+                </a>
+                <a class="nav-item" data-section="simulador">
+                    <span class="nav-icon">🧮</span>
+                    <span>Simulador FIRE</span>
+                </a>
             </nav>
 
             <div class="sidebar-footer">
@@ -419,87 +427,126 @@
                 <!-- Dashboard Section -->
                 <section id="section-dashboard" class="section">
                     <!-- Patrimônio por Usuário -->
+                    <!-- Patrimônio por Usuário -->
                     <div id="patrimonio-usuarios" class="mb-2xl">
                         <!-- Patrimônio por usuário será inserido via JavaScript -->
                     </div>
 
-                    <div class="stats-grid" id="stats-grid">
-                        <!-- Stats serão inseridos via JavaScript -->
+                    <!-- Resumo Financeiro por Produto (Tabela) -->
+                    <div id="resumo-financeiro" class="mb-2xl">
+                        <!-- Inserido via JS -->
                     </div>
 
-                    <div class="grid grid-cols-2">
+                    <!-- Gráficos: Distribuição e Rentabilidade -->
+                    <div class="grid mb-2xl" style="grid-template-columns: 1fr 1fr; gap: var(--spacing-lg);">
                         <div class="card">
                             <div class="card-header">
-                                <h3 class="card-title">Distribuição por Categoria</h3>
+                                <h3 class="card-title">Distribuição: Atual vs Ideal</h3>
                             </div>
                             <div class="card-body">
-                                <canvas id="chart-categoria"></canvas>
+                                <canvas id="chart-distribuicao" style="height: 300px;"></canvas>
                             </div>
                         </div>
 
                         <div class="card">
                             <div class="card-header">
-                                <h3 class="card-title">Evolução Patrimonial</h3>
+                                <h3 class="card-title">Rentabilidade por Categoria</h3>
                             </div>
                             <div class="card-body">
-                                <canvas id="chart-evolucao"></canvas>
+                                <canvas id="chart-rentabilidade" style="height: 300px;"></canvas>
                             </div>
                         </div>
                     </div>
 
-                    <div class="card mt-lg">
+                    <!-- Gráfico: Evolução Patrimonial -->
+                    <div class="card mb-2xl">
+                        <div class="card-header">
+                            <h3 class="card-title">Evolução Patrimonial</h3>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="chart-evolucao" style="height: 350px;"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Resumo de Aportes e Objetivos -->
+                    <!-- Resumo de Aportes -->
+                    <div class="mb-2xl">
+                        <div id="resumo-aportes">
+                            <!-- Inserido via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Objetivos (Full Width) -->
+                    <div class="card mb-2xl">
                         <div class="card-header">
                             <h3 class="card-title">Objetivos</h3>
                         </div>
-                        <div class="card-body" id="dashboard-objetivos">
+                        <div class="card-body" id="dashboard-objetivos" style="max-height: 400px; overflow-y: auto;">
                             <!-- Objetivos serão inseridos via JavaScript -->
                         </div>
                     </div>
-                </section>
-
-                <!-- Patrimônio Section -->
-                <section id="section-patrimonio" class="section hidden">
-                    <h2 class="section-title">
-                        <span>Meus Investimentos</span>
-                        <button class="btn btn-primary" onclick="openModalNovoInvestimento()">
-                            ➕ Novo Investimento
-                        </button>
-                    </h2>
-
-                    <div id="investimentos-container">
-                        <!-- Investimentos serão inseridos via JavaScript -->
-                    </div>
-                </section>
-
-                <!-- Aportes Section -->
-                <section id="section-aportes" class="section hidden">
-                    <h2 class="section-title">
-                        <span>Histórico de Aportes</span>
-                        <button class="btn btn-primary" onclick="openModalNovoAporte()">
-                            ➕ Novo Aporte
-                        </button>
-                    </h2>
-
-                    <div id="aportes-container">
-                        <!-- Aportes serão inseridos via JavaScript -->
-                    </div>
-                </section>
-
-                <!-- Objetivos Section -->
-                <section id="section-objetivos" class="section hidden">
-                    <h2 class="section-title">
-                        <span>Meus Objetivos</span>
-                        <button class="btn btn-primary" onclick="openModalNovoObjetivo()">
-                            ➕ Novo Objetivo
-                        </button>
-                    </h2>
-
-                    <div class="grid grid-cols-2" id="objetivos-container">
-                        <!-- Objetivos serão inseridos via JavaScript -->
-                    </div>
-                </section>
             </div>
-        </main>
+            </section>
+
+            <!-- Patrimônio Section -->
+            <section id="section-patrimonio" class="section hidden">
+                <h2 class="section-title">
+                    <span>Meus Investimentos</span>
+                    <button class="btn btn-primary" onclick="openModalNovoInvestimento()">
+                        ➕ Novo Investimento
+                    </button>
+                </h2>
+
+                <div id="investimentos-container">
+                    <!-- Investimentos serão inseridos via JavaScript -->
+                </div>
+            </section>
+
+
+
+            <!-- Simulador Section -->
+            <section id="section-simulador" class="section hidden">
+                <!-- Inserido via JS -->
+            </section>
+            <section id="section-aportes" class="section hidden">
+                <h2 class="section-title">
+                    <span>Histórico de Aportes</span>
+                    <button class="btn btn-primary" onclick="openModalNovoAporte()">
+                        ➕ Novo Aporte
+                    </button>
+                </h2>
+
+                <div id="aportes-container">
+                    <!-- Aportes serão inseridos via JavaScript -->
+                </div>
+            </section>
+
+            <!-- Objetivos Section -->
+            <section id="section-objetivos" class="section hidden">
+                <h2 class="section-title">
+                    <span>Meus Objetivos</span>
+                    <button class="btn btn-primary" onclick="openModalNovoObjetivo()">
+                        ➕ Novo Objetivo
+                    </button>
+                </h2>
+
+                <div class="grid grid-cols-2" id="objetivos-container">
+                    <!-- Objetivos serão inseridos via JavaScript -->
+                </div>
+            </section>
+
+            <!-- Setup Section -->
+            <section id="section-setup" class="section hidden">
+                <h2 class="section-title">
+                    <span>⚙️ Configurações do Sistema</span>
+                </h2>
+
+                <div id="setup-form-container">
+                    <!-- Formulário de configurações será inserido via JavaScript -->
+                </div>
+            </section>
+    </div>
+    </main>
     </div>
 
     <!-- Firebase -->
@@ -511,16 +558,18 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
     <!-- App Scripts -->
-    <script src="js/config.js"></script>
-    <script src="js/produtos.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/database.js"></script>
-    <script src="js/charts.js"></script>
-    <script src="js/dashboard.js"></script>
-    <script src="js/patrimonio.js"></script>
-    <script src="js/aportes.js"></script>
-    <script src="js/objetivos.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/config.js?v=3.24"></script>
+    <script src="js/produtos.js?v=3.24"></script>
+    <script src="js/auth.js?v=3.24"></script>
+    <script src="js/database.js?v=3.24"></script>
+    <script src="js/charts.js?v=3.24"></script>
+    <script src="js/dashboard.js?v=3.24"></script>
+    <script src="js/patrimonio.js?v=3.24"></script>
+    <script src="js/aportes.js?v=3.24"></script>
+    <script src="js/objetivos.js?v=3.24"></script>
+    <script src="js/setup.js?v=3.24"></script>
+    <script src="js/simulador.js?v=3.24"></script>
+    <script src="js/app.js?v=3.24"></script>
 </body>
 
 </html>

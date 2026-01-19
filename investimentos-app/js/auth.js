@@ -74,7 +74,7 @@ async function createOrUpdateUser(user) {
 
 // Obter usuário atual
 function getCurrentUser() {
-    return currentUser;
+    return firebase.auth().currentUser || currentUser;
 }
 
 // Verificar se usuário está autenticado

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Limpar Banco de Dados - Investimentos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+
+        .warning strong {
+            color: #856404;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .warning p {
+            color: #856404;
+            font-size: 14px;
+        }
+
+        .collections {
+            margin: 30px 0;
+        }
+
+        .collection-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .collection-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .collection-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 15px;
+            cursor: pointer;
+        }
+
+        .collection-item label {
+            cursor: pointer;
+            flex: 1;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .collection-count {
+            background: #6c757d;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-clear {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-clear:hover:not(:disabled) {
+            background: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.3);
+        }
+
+        .btn-select-all {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-select-all:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .log {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            display: none;
+        }
+
+        .log.visible {
+            display: block;
+        }
+
+        .log-entry {
+            padding: 5px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-entry.success {
+            color: #28a745;
+        }
+
+        .log-entry.error {
+            color: #dc3545;
+        }
+
+        .log-entry.info {
+            color: #007bff;
+        }
+
+        .spinner {
+            display: none;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        .spinner.visible {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🗑️ Limpar Banco de Dados</h1>
+
+        <div class="warning">
+            <strong>⚠️ ATENÇÃO!</strong>
+            <p>Esta ação é IRREVERSÍVEL. Todos os dados da sua família serão permanentemente deletados.</p>
+        </div>
+
+        <div class="collections">
+            <h3 style="margin-bottom: 15px; color: #495057;">Selecione as coleções para limpar:</h3>
+
+            <div class="collection-item">
+                <input type="checkbox" id="investimentos" value="investimentos">
+                <label for="investimentos">
+                    📊 Investimentos (Patrimônio)
+                </label>
+                <span class="collection-count" id="count-investimentos">-</span>
+            </div>
+
+            <div class="collection-item">
+                <input type="checkbox" id="aportes" value="aportes">
+                <label for="aportes">
+                    💰 Aportes
+                </label>
+                <span class="collection-count" id="count-aportes">-</span>
+            </div>
+
+            <div class="collection-item">
+                <input type="checkbox" id="objetivos" value="objetivos">
+                <label for="objetivos">
+                    🎯 Objetivos
+                </label>
+                <span class="collection-count" id="count-objetivos">-</span>
+            </div>
+
+            <div class="collection-item">
+                <input type="checkbox" id="families" value="families">
+                <label for="families">
+                    👨‍👩‍👧‍👦 Famílias
+                </label>
+                <span class="collection-count" id="count-families">-</span>
+            </div>
+
+            <div class="collection-item">
+                <input type="checkbox" id="users" value="users">
+                <label for="users">
+                    👤 Usuários
+                </label>
+                <span class="collection-count" id="count-users">-</span>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="btn-select-all" onclick="toggleSelectAll()">Selecionar Tudo</button>
+            <button class="btn-clear" id="clearBtn" onclick="confirmClear()" disabled>Limpar Selecionados</button>
+        </div>
+
+        <div class="spinner" id="spinner"></div>
+
+        <div class="log" id="log"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/config.js"></script>
+
+    <script>
+        let allSelected = false;
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        const clearBtn = document.getElementById('clearBtn');
+        const logDiv = document.getElementById('log');
+        const spinner = document.getElementById('spinner');
+
+        // Atualizar estado do botão quando checkboxes mudam
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', updateClearButton);
+        });
+
+        function updateClearButton() {
+            const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+            clearBtn.disabled = !anyChecked;
+        }
+
+        function toggleSelectAll() {
+            allSelected = !allSelected;
+            checkboxes.forEach(cb => cb.checked = allSelected);
+            updateClearButton();
+
+            const btn = event.target;
+            btn.textContent = allSelected ? 'Desmarcar Tudo' : 'Selecionar Tudo';
+        }
+
+        function addLog(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `${new Date().toLocaleTimeString()} - ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        async function loadCollectionCounts() {
+            const user = auth.currentUser;
+            if (!user) return;
+
+            // Obter dados do usuário
+            const userDoc = await db.collection('users').doc(user.uid).get();
+            const userData = userDoc.data();
+            const familyId = userData?.familyId;
+
+            const collections = ['investimentos', 'aportes', 'objetivos', 'families', 'users'];
+
+            for (const collection of collections) {
+                try {
+                    let count = 0;
+
+                    // Para coleções com userId, contar apenas os da família
+                    if (['investimentos', 'aportes', 'objetivos'].includes(collection)) {
+                        if (familyId) {
+                            // Buscar todos os usuários da família
+                            const familyUsersSnapshot = await db.collection('users')
+                                .where('familyId', '==', familyId)
+                                .get();
+
+                            const familyUserIds = familyUsersSnapshot.docs.map(doc => doc.id);
+
+                            // Contar documentos de cada membro
+                            for (const userId of familyUserIds) {
+                                const snapshot = await db.collection(collection)
+                                    .where('userId', '==', userId)
+                                    .get();
+                                count += snapshot.size;
+                            }
+                        }
+                    } else if (collection === 'families') {
+                        if (familyId) {
+                            const familyDoc = await db.collection(collection).doc(familyId).get();
+                            count = familyDoc.exists ? 1 : 0;
+                        }
+                    } else if (collection === 'users') {
+                        if (familyId) {
+                            const snapshot = await db.collection('users')
+                                .where('familyId', '==', familyId)
+                                .get();
+                            count = snapshot.size;
+                        } else {
+                            count = 1; // Apenas o próprio usuário
+                        }
+                    }
+
+                    document.getElementById(`count-${collection}`).textContent = count;
+                } catch (error) {
+                    document.getElementById(`count-${collection}`).textContent = '?';
+                    console.error(`Erro ao contar ${collection}:`, error);
+                }
+            }
+        }
+
+        async function confirmClear() {
+            const selected = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            if (selected.length === 0) {
+                alert('Selecione pelo menos uma coleção para limpar.');
+                return;
+            }
+
+            const collectionNames = selected.map(s => {
+                const label = document.querySelector(`label[for="${s}"]`).textContent.trim();
+                return label;
+            }).join('\n- ');
+
+            const confirmed = confirm(
+                `⚠️ CONFIRMAÇÃO FINAL ⚠️\n\n` +
+                `Você está prestes a DELETAR PERMANENTEMENTE todos os dados da sua família das seguintes coleções:\n\n` +
+                `- ${collectionNames}\n\n` +
+                `Esta ação NÃO PODE SER DESFEITA!\n\n` +
+                `Deseja realmente continuar?`
+            );
+
+            if (!confirmed) {
+                return;
+            }
+
+            await clearCollections(selected);
+        }
+
+        async function clearCollections(collections) {
+            logDiv.classList.add('visible');
+            logDiv.innerHTML = '';
+            spinner.classList.add('visible');
+            clearBtn.disabled = true;
+
+            addLog('Iniciando processo de limpeza...', 'info');
+
+            const user = auth.currentUser;
+            const userDoc = await db.collection('users').doc(user.uid).get();
+            const userData = userDoc.data();
+            const familyId = userData?.familyId;
+
+            let totalDeleted = 0;
+
+            for (const collectionName of collections) {
+                try {
+                    addLog(`Limpando coleção: ${collectionName}`, 'info');
+
+                    let docsToDelete = [];
+
+                    // Buscar documentos baseado no tipo de coleção
+                    if (['investimentos', 'aportes', 'objetivos'].includes(collectionName)) {
+                        if (familyId) {
+                            // Buscar todos os usuários da família
+                            const familyUsersSnapshot = await db.collection('users')
+                                .where('familyId', '==', familyId)
+                                .get();
+
+                            const familyUserIds = familyUsersSnapshot.docs.map(doc => doc.id);
+
+                            // Buscar documentos de cada usuário da família
+                            for (const userId of familyUserIds) {
+                                const snapshot = await db.collection(collectionName)
+                                    .where('userId', '==', userId)
+                                    .get();
+                                docsToDelete.push(...snapshot.docs);
+                            }
+                        }
+                    } else if (collectionName === 'families') {
+                        if (familyId) {
+                            const familyDoc = await db.collection('families').doc(familyId).get();
+                            if (familyDoc.exists) {
+                                docsToDelete.push(familyDoc);
+                            }
+                        }
+                    } else if (collectionName === 'users') {
+                        if (familyId) {
+                            const snapshot = await db.collection('users')
+                                .where('familyId', '==', familyId)
+                                .get();
+                            docsToDelete.push(...snapshot.docs);
+                        } else {
+                            const userDocToDelete = await db.collection('users').doc(user.uid).get();
+                            docsToDelete.push(userDocToDelete);
+                        }
+                    }
+
+                    if (docsToDelete.length === 0) {
+                        addLog(`Coleção ${collectionName} já está vazia ou sem documentos acessíveis`, 'info');
+                        continue;
+                    }
+
+                    // Deletar documentos individualmente para respeitar as regras de segurança
+                    let deletedCount = 0;
+                    for (const doc of docsToDelete) {
+                        try {
+                            await doc.ref.delete();
+                            deletedCount++;
+
+                            if (deletedCount % 10 === 0) {
+                                addLog(`${deletedCount}/${docsToDelete.length} documentos deletados...`, 'info');
+                            }
+                        } catch (error) {
+                            addLog(`Erro ao deletar documento ${doc.id}: ${error.message}`, 'error');
+                        }
+                    }
+
+                    totalDeleted += deletedCount;
+                    addLog(`✓ ${deletedCount} documentos deletados de ${collectionName}`, 'success');
+
+                    // Atualizar contador
+                    document.getElementById(`count-${collectionName}`).textContent = '0';
+
+                } catch (error) {
+                    addLog(`✗ Erro ao limpar ${collectionName}: ${error.message}`, 'error');
+                    console.error(error);
+                }
+            }
+
+            spinner.classList.remove('visible');
+            addLog(`\n✓ CONCLUÍDO! Total de ${totalDeleted} documentos deletados.`, 'success');
+
+            // Desmarcar todos os checkboxes
+            checkboxes.forEach(cb => cb.checked = false);
+            allSelected = false;
+            updateClearButton();
+
+            // Recarregar contadores
+            await loadCollectionCounts();
+        }
+
+        // Carregar contagens ao iniciar
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                loadCollectionCounts();
+            } else {
+                alert('Você precisa estar autenticado para usar esta ferramenta. Redirecionando...');
+                window.location.href = 'login.html';
+            }
+        });
+    </script>
+</body>
+
+</html>
