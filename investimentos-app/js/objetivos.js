@@ -82,7 +82,7 @@ async function renderObjetivos() {
       `;
     }).join('');
   } catch (error) {
-    console.error('Erro ao renderizar objetivos:', error);
+    logger.error('Erro ao renderizar objetivos:', error);
   }
 }
 
@@ -163,6 +163,7 @@ function openModalNovoObjetivo() {
   `);
 
   document.body.appendChild(modal);
+  setupFormValidation('form-objetivo');
 }
 
 // Submit do formulário de objetivo
@@ -180,24 +181,28 @@ async function handleSubmitObjetivo(event) {
     await initDashboard();
     showNotification('Objetivo criado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao criar objetivo:', error);
+    logger.error('Erro ao criar objetivo:', error);
     showNotification('Erro ao criar objetivo', 'danger');
   }
 }
 
 // Deletar objetivo
-async function deletarObjetivo(id, nome) {
-  if (!confirm(`Tem certeza que deseja deletar o objetivo "${nome}"?`)) return;
-
-  try {
-    await deleteObjetivo(id);
-    await renderObjetivos();
-    await initDashboard();
-    showNotification('Objetivo deletado com sucesso!', 'success');
-  } catch (error) {
-    console.error('Erro ao deletar objetivo:', error);
-    showNotification('Erro ao deletar objetivo', 'danger');
-  }
+function deletarObjetivo(id, nome) {
+  showConfirmModal(
+    `Tem certeza que deseja excluir o objetivo <strong>"${nome}"</strong>?`,
+    async () => {
+      try {
+        await deleteObjetivo(id);
+        await renderObjetivos();
+        await initDashboard();
+        showNotification('Objetivo deletado com sucesso!', 'success');
+      } catch (error) {
+        logger.error('Erro ao deletar objetivo:', error);
+        showNotification('Erro ao deletar objetivo', 'danger');
+      }
+    },
+    { title: 'Excluir Objetivo', confirmLabel: 'Excluir', danger: true }
+  );
 }
 
 // Editar objetivo
@@ -268,7 +273,7 @@ async function editarObjetivo(id) {
 
     document.body.appendChild(modal);
   } catch (error) {
-    console.error('Erro ao abrir modal de edição:', error);
+    logger.error('Erro ao abrir modal de edição:', error);
     showNotification('Erro ao carregar objetivo para edição', 'danger');
   }
 }
@@ -294,7 +299,7 @@ async function handleSubmitEditarObjetivo(event, id) {
     await initDashboard();
     showNotification('Objetivo atualizado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao atualizar objetivo:', error);
+    logger.error('Erro ao atualizar objetivo:', error);
     showNotification('Erro ao atualizar objetivo', 'danger');
   }
 }

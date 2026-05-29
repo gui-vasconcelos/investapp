@@ -273,7 +273,43 @@ async function renderInvestimentos(filterUserId = null) {
       `;
     }).join('');
   } catch (error) {
-    console.error('Erro ao renderizar investimentos:', error);
+    logger.error('Erro ao renderizar investimentos:', error);
+  }
+}
+
+// Exportar patrimônio para CSV
+async function exportPatrimonioCSV() {
+  try {
+    const investimentos = await getInvestimentos();
+    const objetivos = await getObjetivos();
+    const objetivosMap = {};
+    objetivos.forEach(obj => { objetivosMap[obj.id] = obj; });
+
+    const hoje = new Date().toISOString().split('T')[0];
+    const headers = ['Nome', 'Produto', 'Categoria', 'Instituição', 'Valor Investido (R$)', 'Valor Mercado (R$)', 'Rentabilidade (%)', 'Objetivo'];
+
+    const rows = investimentos.map(inv => {
+      const valorInv = inv.valorInvestido || inv.valorAtual || 0;
+      const valorMerc = inv.valorMercado || valorInv;
+      const rent = valorInv > 0 ? ((valorMerc - valorInv) / valorInv * 100).toFixed(2) : '0.00';
+      const objetivo = objetivosMap[inv.objetivoId];
+      return [
+        inv.nome || '',
+        inv.produto || '',
+        inv.categoria || '',
+        inv.instituicao || inv.corretora || '',
+        valorInv.toFixed(2),
+        valorMerc.toFixed(2),
+        rent,
+        objetivo ? objetivo.nome : ''
+      ];
+    });
+
+    downloadCSV(`patrimonio_${hoje}.csv`, rows, headers);
+    showNotification('CSV exportado com sucesso!', 'success');
+  } catch (error) {
+    logger.error('Erro ao exportar patrimônio:', error);
+    showNotification('Erro ao exportar dados', 'danger');
   }
 }
 
@@ -293,7 +329,7 @@ async function atualizarValorInline(input) {
     await initDashboard();
     showNotification('Valor atualizado!', 'success');
   } catch (error) {
-    console.error('Erro ao atualizar valor:', error);
+    logger.error('Erro ao atualizar valor:', error);
     showNotification('Erro ao atualizar valor', 'danger');
   }
 }
@@ -356,7 +392,7 @@ async function handleAtualizarValoresEmLote(event) {
     await initDashboard();
     showNotification('Valores atualizados com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao atualizar valores em lote:', error);
+    logger.error('Erro ao atualizar valores em lote:', error);
     showNotification('Erro ao atualizar valores', 'danger');
   }
 }
@@ -423,6 +459,7 @@ async function openModalNovoInvestimento() {
   `);
 
   document.body.appendChild(modal);
+  setupFormValidation('form-investimento');
 }
 
 // Submit do formulário de investimento
@@ -451,7 +488,7 @@ async function handleSubmitInvestimento(event) {
     await initDashboard(); // Atualizar dashboard
     showNotification('Investimento adicionado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao criar investimento:', error);
+    logger.error('Erro ao criar investimento:', error);
     showNotification('Erro ao adicionar investimento', 'danger');
   }
 }
@@ -477,7 +514,7 @@ function deletarInvestimento(id, nome) {
 // Confirmar Exclusão de Investimento (Executa ação)
 async function confirmarExclusaoInvestimento(id) {
   closeModal();
-  console.log('Confirmada exclusão do investimento:', id);
+  logger.log('Confirmada exclusão do investimento:', id);
 
   try {
     await deleteInvestimento(id);
@@ -485,15 +522,11 @@ async function confirmarExclusaoInvestimento(id) {
     await initDashboard();
     showNotification('Investimento deletado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao deletar investimento:', error);
+    logger.error('Erro ao deletar investimento:', error);
     showNotification('Erro ao deletar investimento: ' + error.message, 'danger');
   }
 }
 
-// Exportar para janelas globais
-window.confirmarExclusaoInvestimento = confirmarExclusaoInvestimento;
-
-// Exportar para janelas globais
 window.confirmarExclusaoInvestimento = confirmarExclusaoInvestimento;
 
 // Editar investimento
@@ -580,7 +613,7 @@ async function editarInvestimento(id) {
 
     document.body.appendChild(modal);
   } catch (error) {
-    console.error('Erro ao editar investimento:', error);
+    logger.error('Erro ao editar investimento:', error);
     showNotification('Erro ao carregar dados do investimento', 'danger');
   }
 }
@@ -615,14 +648,12 @@ async function handleSubmitEditInvestimento(event, id) {
     // NOTA: Para valorização de mercado, ideal é usar a tabela. Aqui é edição cadastral.
 
     await updateInvestimento(id, updateData);
-
-    await updateInvestimento(id, updateData);
     closeModal();
     await renderInvestimentos();
     await initDashboard(); // Atualizar dashboard
     showNotification('Investimento atualizado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao atualizar investimento:', error);
+    logger.error('Erro ao atualizar investimento:', error);
     showNotification('Erro ao atualizar investimento', 'danger');
   }
 }

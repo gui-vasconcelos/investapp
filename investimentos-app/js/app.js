@@ -103,7 +103,7 @@ async function navigateTo(sectionName) {
       if (typeof initSimulador === 'function') {
         await initSimulador();
       } else {
-        console.error('initSimulador não está definido!');
+        logger.error('initSimulador não está definido!');
         alert('Erro: O script do Simulador não foi carregado corretamente. Verifique o console.');
       }
       break;
@@ -132,7 +132,7 @@ async function confirmLogout() {
     closeModal();
     await logout();
   } catch (error) {
-    console.error('Erro ao fazer logout:', error);
+    logger.error('Erro ao fazer logout:', error);
     showNotification('Erro ao sair', 'danger');
   }
 }
@@ -295,7 +295,7 @@ async function handleInviteMember(event) {
     // Reabrir modal para mostrar membro atualizado (opcional)
     setTimeout(() => openFamilyModal(), 500);
   } catch (error) {
-    console.error('Erro ao convidar:', error);
+    logger.error('Erro ao convidar:', error);
 
     // Mensagens de erro mais amigáveis
     let errorMessage = error.message;

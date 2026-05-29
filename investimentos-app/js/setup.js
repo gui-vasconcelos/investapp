@@ -28,7 +28,7 @@ async function initSetup() {
         // Renderizar formulário
         renderFormulario();
     } catch (error) {
-        console.error('Erro ao inicializar setup:', error);
+        logger.error('Erro ao inicializar setup:', error);
         showError('Erro ao carregar configurações');
     }
 }
@@ -37,9 +37,9 @@ async function initSetup() {
 async function carregarConfiguracoes() {
     try {
         configuracoes = await getConfiguracoes(currentFamilyId);
-        console.log('Configurações carregadas:', configuracoes);
+        logger.log('Configurações carregadas:', configuracoes);
     } catch (error) {
-        console.error('Erro ao carregar configurações:', error);
+        logger.error('Erro ao carregar configurações:', error);
         throw error;
     }
 }
@@ -674,7 +674,7 @@ async function salvarConfiguracoesForm() {
 
         showSuccess('Configurações salvas com sucesso!');
     } catch (error) {
-        console.error('Erro ao salvar configurações:', error);
+        logger.error('Erro ao salvar configurações:', error);
         showError('Erro ao salvar configurações: ' + error.message);
     }
 }
@@ -695,7 +695,7 @@ async function resetarConfiguracoesForm() {
         renderFormulario();
         showSuccess('Configurações resetadas para valores padrão!');
     } catch (error) {
-        console.error('Erro ao resetar configurações:', error);
+        logger.error('Erro ao resetar configurações:', error);
         showError('Erro ao resetar configurações: ' + error.message);
     }
 }

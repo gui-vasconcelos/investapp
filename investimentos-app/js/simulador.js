@@ -9,7 +9,7 @@ let simuladorState = {
 
 // Inicializa o Simulador
 async function initSimulador() {
-    console.log('[SIMULADOR] initSimulador() CHAMADO - v3.24 debug');
+    logger.log('[SIMULADOR] initSimulador() CHAMADO - v3.24 debug');
 
     // Renderizar estrutura da página (se vazio)
     renderSimuladorSection();
@@ -21,16 +21,16 @@ async function initSimulador() {
 
 function renderSimuladorSection() {
     const container = document.getElementById('section-simulador');
-    console.log('[SIMULADOR] renderSimuladorSection chamado. Container:', container);
+    logger.log('[SIMULADOR] renderSimuladorSection chamado. Container:', container);
 
     if (!container) {
-        console.warn('[SIMULADOR] Container #section-simulador NÃO ENCONTRADO!');
+        logger.warn('[SIMULADOR] Container #section-simulador NÃO ENCONTRADO!');
         return;
     }
 
     // Force render for debugging
     // if (container.innerHTML.trim().length > 20) return;
-    console.log('[SIMULADOR] Renderizando conteúdo HTML...');
+    logger.log('[SIMULADOR] Renderizando conteúdo HTML...');
 
     container.innerHTML = `
         <h2 class="section-title">🧮 Simulador FIRE (Independência Financeira)</h2>
@@ -134,7 +134,7 @@ function renderSimuladorSection() {
 
 async function loadSimuladorData() {
     try {
-        console.log('[SIMULADOR] Buscando dados...');
+        logger.log('[SIMULADOR] Buscando dados...');
         const objetivos = await getObjetivos();
 
         // Tentar encontrar objetivo "Geriátrico" ou similar
@@ -191,7 +191,7 @@ async function loadSimuladorData() {
         }
 
     } catch (e) {
-        console.error('[SIMULADOR] Erro ao carregar dados:', e);
+        logger.error('[SIMULADOR] Erro ao carregar dados:', e);
     }
 }
 

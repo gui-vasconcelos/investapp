@@ -356,16 +356,7 @@ function createChartEvolucao(aportes, investimentos, users = []) {
     });
 }
 
-// Helper local para cores
-function generateUserColorsChart(name) {
-    if (!name) return { background: '#cbd5e1' };
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-        hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const h = Math.abs(hash) % 360;
-    return { background: `hsla(${h}, 70%, 60%, 0.8)` };
-}
+// generateUserColorsChart definido em utils.js
 
 // Atualizar todos os gráficos
 function updateCharts(investimentos, aportes, users = [], configuracoes = {}) {

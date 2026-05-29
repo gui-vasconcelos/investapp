@@ -30,7 +30,7 @@ async function loginWithGoogle() {
         const result = await auth.signInWithPopup(googleProvider);
         return result.user;
     } catch (error) {
-        console.error('Erro no login:', error);
+        logger.error('Erro no login:', error);
         throw error;
     }
 }
@@ -40,7 +40,7 @@ async function logout() {
     try {
         await auth.signOut();
     } catch (error) {
-        console.error('Erro no logout:', error);
+        logger.error('Erro no logout:', error);
         throw error;
     }
 }
@@ -68,7 +68,7 @@ async function createOrUpdateUser(user) {
             });
         }
     } catch (error) {
-        console.error('Erro ao criar/atualizar usuário:', error);
+        logger.error('Erro ao criar/atualizar usuário:', error);
     }
 }
 
@@ -111,7 +111,7 @@ async function getOrCreateFamily() {
 
         return familyRef.id;
     } catch (error) {
-        console.error('Erro ao obter/criar família:', error);
+        logger.error('Erro ao obter/criar família:', error);
         return null;
     }
 }
@@ -122,22 +122,22 @@ async function inviteFamilyMember(email) {
     if (!user) throw new Error('Usuário não autenticado');
 
     try {
-        console.log('[INVITE] Iniciando convite para:', email);
+        logger.log('[INVITE] Iniciando convite para:', email);
 
         let userDoc = await db.collection('users').doc(user.uid).get();
         let familyId = userDoc.data()?.familyId;
 
         // Se não tem família, criar uma automaticamente
         if (!familyId) {
-            console.log('[INVITE] Criando família para o usuário');
+            logger.log('[INVITE] Criando família para o usuário');
             familyId = await getOrCreateFamily();
             if (!familyId) {
                 throw new Error('Erro ao criar família');
             }
-            console.log('[INVITE] Família criada:', familyId);
+            logger.log('[INVITE] Família criada:', familyId);
         }
 
-        console.log('[INVITE] FamilyId:', familyId);
+        logger.log('[INVITE] FamilyId:', familyId);
 
         // Buscar usuário pelo email
         const usersSnapshot = await db.collection('users').where('email', '==', email).get();
@@ -150,7 +150,7 @@ async function inviteFamilyMember(email) {
         const targetUserId = targetUserDoc.id;
         const targetUserData = targetUserDoc.data();
 
-        console.log('[INVITE] Usuário encontrado:', targetUserId);
+        logger.log('[INVITE] Usuário encontrado:', targetUserId);
 
         // Se o usuário já está nesta família, não fazer nada
         if (targetUserData.familyId === familyId) {
@@ -159,13 +159,13 @@ async function inviteFamilyMember(email) {
 
         // Se o usuário está em outra família, removê-lo da família antiga
         if (targetUserData.familyId) {
-            console.log('[INVITE] Removendo da família antiga:', targetUserData.familyId);
+            logger.log('[INVITE] Removendo da família antiga:', targetUserData.familyId);
             try {
                 await db.collection('families').doc(targetUserData.familyId).update({
                     members: firebase.firestore.FieldValue.arrayRemove(targetUserId)
                 });
             } catch (error) {
-                console.warn('[INVITE] Erro ao remover da família antiga (pode não existir):', error);
+                logger.warn('[INVITE] Erro ao remover da família antiga (pode não existir):', error);
             }
         }
 
@@ -173,12 +173,12 @@ async function inviteFamilyMember(email) {
         const familyDoc = await db.collection('families').doc(familyId).get();
 
         if (familyDoc.exists) {
-            console.log('[INVITE] Adicionando à família existente');
+            logger.log('[INVITE] Adicionando à família existente');
             await db.collection('families').doc(familyId).update({
                 members: firebase.firestore.FieldValue.arrayUnion(targetUserId)
             });
         } else {
-            console.log('[INVITE] Criando documento da família com membros');
+            logger.log('[INVITE] Criando documento da família com membros');
             // Se o documento não existe, criar com os membros
             await db.collection('families').doc(familyId).set({
                 name: `Família ${user.displayName || user.email.split('@')[0]}`,
@@ -189,15 +189,15 @@ async function inviteFamilyMember(email) {
         }
 
         // Atualizar usuário convidado
-        console.log('[INVITE] Atualizando familyId do usuário convidado');
+        logger.log('[INVITE] Atualizando familyId do usuário convidado');
         await db.collection('users').doc(targetUserId).update({
             familyId: familyId
         });
 
-        console.log('[INVITE] Convite concluído com sucesso!');
+        logger.log('[INVITE] Convite concluído com sucesso!');
         return true;
     } catch (error) {
-        console.error('[INVITE] Erro ao convidar membro:', error);
+        logger.error('[INVITE] Erro ao convidar membro:', error);
         throw error;
     }
 }
@@ -212,7 +212,7 @@ async function getFamilyMembers() {
         const userData = userDoc.data();
 
         if (!userData) {
-            console.error('Dados do usuário não encontrados');
+            logger.error('Dados do usuário não encontrados');
             return [];
         }
 
@@ -238,7 +238,7 @@ async function getFamilyMembers() {
 
         // Verificar se o documento da família existe
         if (!familyDoc.exists) {
-            console.error('Documento da família não encontrado');
+            logger.error('Documento da família não encontrado');
             // Criar nova família
             await getOrCreateFamily();
             return [{
@@ -266,7 +266,7 @@ async function getFamilyMembers() {
         // Filtrar membros nulos (caso algum documento não exista)
         return members.filter(m => m !== null);
     } catch (error) {
-        console.error('Erro ao obter membros da família:', error);
+        logger.error('Erro ao obter membros da família:', error);
         // Em caso de erro, retornar pelo menos o usuário atual
         return [{
             id: user.uid,

@@ -9,7 +9,7 @@ async function getUserFamilyId() {
         const userDoc = await db.collection('users').doc(user.uid).get();
         return userDoc.data()?.familyId || null;
     } catch (error) {
-        console.error('Erro ao obter familyId:', error);
+        logger.error('Erro ao obter familyId:', error);
         return null;
     }
 }
@@ -33,7 +33,7 @@ async function getUserIds() {
         const familyDoc = await db.collection('families').doc(familyId).get();
         return familyDoc.data()?.members || [user.uid];
     } catch (error) {
-        console.error('Erro ao obter userIds:', error);
+        logger.error('Erro ao obter userIds:', error);
         return [user.uid];
     }
 }
@@ -54,7 +54,7 @@ async function getUsers() {
             ...doc.data()
         }));
     } catch (error) {
-        console.error('Erro ao buscar usuários:', error);
+        logger.error('Erro ao buscar usuários:', error);
         return [];
     }
 }
@@ -119,13 +119,13 @@ async function createInvestimento(data) {
             };
             await db.collection('aportes').add(aporteInicial);
         } catch (err) {
-            console.error('Erro ao gerar aporte inicial:', err);
+            logger.error('Erro ao gerar aporte inicial:', err);
             // Não bloqueia a criação do investimento se falhar o histórico
         }
 
         return { id: docRef.id, ...investimento };
     } catch (error) {
-        console.error('Erro ao criar investimento:', error);
+        logger.error('Erro ao criar investimento:', error);
         throw error;
     }
 }
@@ -152,7 +152,7 @@ async function getInvestimentos() {
             return dateB - dateA;
         });
     } catch (error) {
-        console.error('Erro ao buscar investimentos:', error);
+        logger.error('Erro ao buscar investimentos:', error);
         throw error;
     }
 }
@@ -168,7 +168,7 @@ async function getInvestimentoById(id) {
             return null;
         }
     } catch (error) {
-        console.error('Erro ao buscar investimento:', error);
+        logger.error('Erro ao buscar investimento:', error);
         throw error;
     }
 }
@@ -184,7 +184,7 @@ async function updateInvestimento(id, data) {
         await db.collection('investimentos').doc(id).update(updateData);
         return true;
     } catch (error) {
-        console.error('Erro ao atualizar investimento:', error);
+        logger.error('Erro ao atualizar investimento:', error);
         throw error;
     }
 }
@@ -217,7 +217,7 @@ async function atualizarValorMercado(investimentoId, novoValor) {
 
         return true;
     } catch (error) {
-        console.error('Erro ao atualizar valor de mercado:', error);
+        logger.error('Erro ao atualizar valor de mercado:', error);
         throw error;
     }
 }
@@ -248,7 +248,7 @@ async function atualizarValoresMercadoEmLote(atualizacoes) {
         await batch.commit();
         return true;
     } catch (error) {
-        console.error('Erro ao atualizar valores em lote:', error);
+        logger.error('Erro ao atualizar valores em lote:', error);
         throw error;
     }
 }
@@ -265,7 +265,7 @@ async function deleteInvestimento(id) {
         await db.collection('investimentos').doc(id).delete();
         return true;
     } catch (error) {
-        console.error('Erro ao deletar investimento:', error);
+        logger.error('Erro ao deletar investimento:', error);
         throw error;
     }
 }
@@ -350,7 +350,7 @@ async function createAporte(data) {
 
         return { id: aporteRef.id, ...aporte };
     } catch (error) {
-        console.error('Erro ao criar aporte:', error);
+        logger.error('Erro ao criar aporte:', error);
         throw error;
     }
 }
@@ -366,7 +366,7 @@ async function updateAporte(id, data) {
         await db.collection('aportes').doc(id).update(updateData);
         return true;
     } catch (error) {
-        console.error('Erro ao atualizar aporte:', error);
+        logger.error('Erro ao atualizar aporte:', error);
         throw error;
     }
 }
@@ -382,7 +382,7 @@ async function getAportesByInvestimento(investimentoId) {
         // Filtrar em memória pelo investimento desejado (garantindo comparação de string)
         return todosAportes.filter(a => String(a.investimentoId) === String(investimentoId));
     } catch (error) {
-        console.error('Erro ao buscar aportes do investimento:', error);
+        logger.error('Erro ao buscar aportes do investimento:', error);
         throw error;
     }
 }
@@ -409,7 +409,7 @@ async function getAllAportes() {
             return dateB - dateA;
         });
     } catch (error) {
-        console.error('Erro ao buscar aportes:', error);
+        logger.error('Erro ao buscar aportes:', error);
         throw error;
     }
 }
@@ -457,7 +457,7 @@ async function deleteAporte(id) {
         await db.collection('aportes').doc(id).delete();
         return true;
     } catch (error) {
-        console.error('Erro ao deletar aporte:', error);
+        logger.error('Erro ao deletar aporte:', error);
         throw error;
     }
 }
@@ -486,7 +486,7 @@ async function createObjetivo(data) {
         const docRef = await db.collection('objetivos').add(objetivo);
         return { id: docRef.id, ...objetivo };
     } catch (error) {
-        console.error('Erro ao criar objetivo:', error);
+        logger.error('Erro ao criar objetivo:', error);
         throw error;
     }
 }
@@ -505,7 +505,7 @@ async function getObjetivos() {
             ...doc.data()
         }));
     } catch (error) {
-        console.error('Erro ao buscar objetivos:', error);
+        logger.error('Erro ao buscar objetivos:', error);
         throw error;
     }
 }
@@ -521,7 +521,7 @@ async function updateObjetivo(id, data) {
         await db.collection('objetivos').doc(id).update(updateData);
         return true;
     } catch (error) {
-        console.error('Erro ao atualizar objetivo:', error);
+        logger.error('Erro ao atualizar objetivo:', error);
         throw error;
     }
 }
@@ -532,7 +532,7 @@ async function deleteObjetivo(id) {
         await db.collection('objetivos').doc(id).delete();
         return true;
     } catch (error) {
-        console.error('Erro ao deletar objetivo:', error);
+        logger.error('Erro ao deletar objetivo:', error);
         throw error;
     }
 }
@@ -572,7 +572,7 @@ const CONFIGURACOES_PADRAO = {
 async function getConfiguracoes(familyId) {
     try {
         if (!familyId) {
-            console.warn('familyId não fornecido para getConfiguracoes');
+            logger.warn('familyId não fornecido para getConfiguracoes');
             return CONFIGURACOES_PADRAO;
         }
 
@@ -587,7 +587,7 @@ async function getConfiguracoes(familyId) {
             return CONFIGURACOES_PADRAO;
         }
     } catch (error) {
-        console.error('Erro ao buscar configurações:', error);
+        logger.error('Erro ao buscar configurações:', error);
         return CONFIGURACOES_PADRAO;
     }
 }
@@ -626,7 +626,7 @@ async function salvarConfiguracoes(familyId, configuracoes) {
 
         return true;
     } catch (error) {
-        console.error('Erro ao salvar configurações:', error);
+        logger.error('Erro ao salvar configurações:', error);
         throw error;
     }
 }
@@ -641,7 +641,7 @@ async function resetConfiguracoes(familyId) {
         await salvarConfiguracoes(familyId, CONFIGURACOES_PADRAO);
         return true;
     } catch (error) {
-        console.error('Erro ao resetar configurações:', error);
+        logger.error('Erro ao resetar configurações:', error);
         throw error;
     }
 }
@@ -672,7 +672,7 @@ async function generateMissingInitialAportes() {
         const user = getCurrentUser();
         if (!user) return;
 
-        console.log('Verificando aportes iniciais faltantes...');
+        logger.log('Verificando aportes iniciais faltantes...');
 
         const investimentos = await getInvestimentos();
         const aportes = await getAllAportes();
@@ -700,7 +700,7 @@ async function generateMissingInitialAportes() {
 
             // Se a diferença for positiva e significativa, falta registrar aportes
             if (diferenca > 0.10) {
-                console.log(`Gerando aporte inicial para ${inv.nome}: Faltam R$${diferenca.toFixed(2)}`);
+                logger.log(`Gerando aporte inicial para ${inv.nome}: Faltam R$${diferenca.toFixed(2)}`);
 
                 // Criar aporte inicial com a DIFERENÇA
                 const aporteRef = db.collection('aportes').doc();
@@ -729,15 +729,15 @@ async function generateMissingInitialAportes() {
 
         if (count > 0) {
             await batch.commit();
-            console.log(`Migração concluída: ${count} aportes iniciais gerados.`);
+            logger.log(`Migração concluída: ${count} aportes iniciais gerados.`);
             return count;
         } else {
-            console.log('Nenhum aporte inicial pendente.');
+            logger.log('Nenhum aporte inicial pendente.');
             return 0;
         }
 
     } catch (error) {
-        console.error('Erro na migração de aportes:', error);
+        logger.error('Erro na migração de aportes:', error);
         return false;
     }
 }

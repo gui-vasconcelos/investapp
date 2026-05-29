@@ -10,27 +10,27 @@ let dashboardData = {
 // Inicializar dashboard
 async function initDashboard() {
   try {
-    console.log('Iniciando carregamento do dashboard...');
+    logger.log('Iniciando carregamento do dashboard...');
 
     // Carregar dados com proteção contra falhas individuais
     try {
       dashboardData.investimentos = await getInvestimentos() || [];
     } catch (e) {
-      console.error('Erro ao carregar investimentos:', e);
+      logger.error('Erro ao carregar investimentos:', e);
       dashboardData.investimentos = [];
     }
 
     try {
       dashboardData.aportes = await getAllAportes() || [];
     } catch (e) {
-      console.error('Erro ao carregar aportes:', e);
+      logger.error('Erro ao carregar aportes:', e);
       dashboardData.aportes = [];
     }
 
     try {
       dashboardData.objetivos = await getObjetivos() || [];
     } catch (e) {
-      console.error('Erro ao carregar objetivos:', e);
+      logger.error('Erro ao carregar objetivos:', e);
       dashboardData.objetivos = [];
     }
 
@@ -40,11 +40,11 @@ async function initDashboard() {
       if (familyId) {
         dashboardData.configuracoes = await getConfiguracoes(familyId) || {};
       } else {
-        console.warn('FamilyId não encontrado');
+        logger.warn('FamilyId não encontrado');
         dashboardData.configuracoes = {};
       }
     } catch (e) {
-      console.error('Erro ao carregar configurações:', e);
+      logger.error('Erro ao carregar configurações:', e);
       dashboardData.configuracoes = {};
     }
 
@@ -52,10 +52,10 @@ async function initDashboard() {
     try {
       users = await getFamilyMembers() || [];
     } catch (e) {
-      console.error('Erro ao carregar membros:', e);
+      logger.error('Erro ao carregar membros:', e);
     }
 
-    console.log('Dados carregados:', {
+    logger.log('Dados carregados:', {
       investimentos: dashboardData.investimentos.length,
       configuracoes: Object.keys(dashboardData.configuracoes).length,
       users: users.length
@@ -70,7 +70,7 @@ async function initDashboard() {
       try {
         initSimulador();
       } catch (simError) {
-        console.warn('Erro ao inicializar Simulador FIRE:', simError);
+        logger.warn('Erro ao inicializar Simulador FIRE:', simError);
       }
     }
 
@@ -90,22 +90,22 @@ async function initDashboard() {
     // Migração automática de dados (sem bloquear)
     generateMissingInitialAportes().then(updated => {
       if (updated) {
-        console.log('Dados migrados, recarregando aportes...');
+        logger.log('Dados migrados, recarregando aportes...');
         renderResumoAportes(); // Atualizar UI se houve mudança
       }
-    }).catch(console.error);
+    }).catch(e => logger.error(e));
 
     // Charts já atualizados acima
     /*
     if (typeof updateCharts === 'function') {
       updateCharts(dashboardData.investimentos, dashboardData.aportes, users, dashboardData.configuracoes);
     } else {
-      console.error('Função updateCharts não encontrada!');
+      logger.error('Função updateCharts não encontrada!');
     }
     */
 
   } catch (error) {
-    console.error('Erro crítico ao inicializar dashboard:', error);
+    logger.error('Erro crítico ao inicializar dashboard:', error);
     const container = document.getElementById('section-dashboard');
     if (container) {
       container.innerHTML = `
@@ -135,9 +135,9 @@ async function renderPatrimonioPorUsuario() {
     const investimentos = dashboardData.investimentos;
 
     // Calcular patrimônio por usuário
-    console.log('[DASHBOARD] Início renderPatrimonioPorUsuario');
-    console.log('[DASHBOARD] Membros encontrados:', membros.length, membros.map(m => `${m.displayName} (${m.id})`));
-    console.log('[DASHBOARD] Investimentos carregados:', investimentos.length);
+    logger.log('[DASHBOARD] Início renderPatrimonioPorUsuario');
+    logger.log('[DASHBOARD] Membros encontrados:', membros.length, membros.map(m => `${m.displayName} (${m.id})`));
+    logger.log('[DASHBOARD] Investimentos carregados:', investimentos.length);
 
     const patrimoniosPorUsuario = membros.map(membro => {
       const membroId = String(membro.id).trim();
@@ -156,7 +156,7 @@ async function renderPatrimonioPorUsuario() {
         return sum + val;
       }, 0);
 
-      console.log(`[DASHBOARD] Usuário ${membro.displayName}: ${investimentosUsuario.length} investimentos, Total: ${total}`);
+      logger.log(`[DASHBOARD] Usuário ${membro.displayName}: ${investimentosUsuario.length} investimentos, Total: ${total}`);
 
       return {
         id: membro.id,
@@ -168,7 +168,7 @@ async function renderPatrimonioPorUsuario() {
     // Calcular total da família
     const totalFamilia = patrimoniosPorUsuario.reduce((sum, p) => sum + p.total, 0);
 
-    console.log('[DASHBOARD] Total Família calculado:', totalFamilia);
+    logger.log('[DASHBOARD] Total Família calculado:', totalFamilia);
 
     // Calcular evolução (comparar com mês passado)
     const now = new Date();
@@ -233,7 +233,7 @@ async function renderPatrimonioPorUsuario() {
       </div>
     `;
   } catch (error) {
-    console.error('Erro ao renderizar patrimônio por usuário:', error);
+    logger.error('Erro ao renderizar patrimônio por usuário:', error);
   }
 }
 
@@ -413,7 +413,7 @@ async function renderResumoFinanceiroPorProduto() {
       </div>
     `;
   } catch (error) {
-    console.error('Erro ao renderizar resumo financeiro:', error);
+    logger.error('Erro ao renderizar resumo financeiro:', error);
   }
 }
 
@@ -517,52 +517,7 @@ function groupByCategoria(investimentos) {
   }, {});
 }
 
-// Formatação
-function formatCurrency(value) {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL'
-  }).format(value || 0);
-}
-
-function formatDate(timestamp) {
-  if (!timestamp) return '';
-  const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
-  return date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric'
-  });
-}
-
-function generateUserColors(name) {
-  if (!name) return { background: '#f8fafc', color: '#475569' };
-
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  // HSL Color: Tons Pasteis Suaves
-  const h = Math.abs(hash) % 360;
-  const s = 70 + (Math.abs(hash) % 20); // 70-90% saturação (cores vivas)
-
-  // Fundo bem claro
-  const bgL = 93 + (Math.abs(hash) % 5); // 93-98% L (quase branco colorido)
-
-  // Texto escuro contrastante
-  const textL = 20 + (Math.abs(hash) % 15); // 20-35% L
-
-  const background = `hsl(${h}, ${s}%, ${bgL}%)`;
-  const color = `hsl(${h}, ${s}%, ${textL}%)`;
-  const border = `hsl(${h}, ${s}%, ${bgL - 10}%)`;
-
-  return {
-    background: background,
-    color: color,
-    style: `background-color: ${background}; color: ${color}; border: 1px solid ${border}; font-weight: 500;`
-  };
-}
+// formatCurrency, formatDate, generateUserColors definidos em utils.js
 
 // Renderizar Resumo de Aportes
 // Renderizar Resumo de Aportes

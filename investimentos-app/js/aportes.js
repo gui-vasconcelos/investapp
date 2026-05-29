@@ -58,6 +58,9 @@ async function renderAportes(filterUserId = null) {
           <div style="display: flex; gap: 10px; align-items: center;">
             <label style="font-weight: 500; font-size: 0.9rem;">Filtrar:</label>
             ${filterSelect}
+            <button class="btn btn-secondary" onclick="exportAportesCSV()" title="Exportar CSV">
+                ⬇️ CSV
+            </button>
             <button class="btn btn-primary" onclick="openModalNovoAporte()">
                 ➕ Novo Aporte
             </button>
@@ -178,7 +181,7 @@ async function renderAportes(filterUserId = null) {
       </div>
     `;
   } catch (error) {
-    console.error('Erro ao renderizar aportes:', error);
+    logger.error('Erro ao renderizar aportes:', error);
   }
 }
 
@@ -288,6 +291,7 @@ async function openModalNovoAporte(preSelectedInvestimentoId = null) {
         </form>
       `);
     document.body.appendChild(modal);
+    setupFormValidation('form-aporte');
 
     // Se houver pré-seleção, disparar evento manualmente para preencher campos
     if (preSelectedInvestimentoId) {
@@ -297,7 +301,7 @@ async function openModalNovoAporte(preSelectedInvestimentoId = null) {
       }
     }
   } catch (error) {
-    console.error('Erro ao abrir modal:', error);
+    logger.error('Erro ao abrir modal:', error);
     showNotification('Erro ao carregar dados', 'danger');
   }
 }
@@ -409,7 +413,7 @@ window.openHistoricoModal = async function (investimentoId, nomeInvestimento) {
     document.body.appendChild(modal);
 
   } catch (error) {
-    console.error('Erro ao carregar histórico:', error);
+    logger.error('Erro ao carregar histórico:', error);
     showNotification('Erro ao carregar histórico', 'danger');
   }
 };
@@ -455,7 +459,7 @@ async function handleSubmitAporte(event) {
     }
 
   } catch (error) {
-    console.error('Erro ao salvar aporte:', error);
+    logger.error('Erro ao salvar aporte:', error);
     showNotification('Erro ao salvar aporte', 'danger');
   }
 }
@@ -547,7 +551,7 @@ async function editarAporte(id) {
 
     document.body.appendChild(modal);
   } catch (error) {
-    console.error('Erro ao editar aporte:', error);
+    logger.error('Erro ao editar aporte:', error);
     showNotification('Erro ao carregar aporte para edição', 'danger');
   }
 }
@@ -579,7 +583,7 @@ async function handleSubmitEditarAporte(event, id) {
     await initDashboard();
     showNotification('Aporte atualizado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao atualizar aporte:', error);
+    logger.error('Erro ao atualizar aporte:', error);
     showNotification('Erro ao atualizar aporte', 'danger');
   }
 }
@@ -602,14 +606,14 @@ function deletarAporte(id) {
 // Confirmar Exclusão de Aporte (Executa ação)
 async function confirmarExclusaoAporte(id) {
   closeModal();
-  console.log('Confirmada exclusão do aporte:', id);
+  logger.log('Confirmada exclusão do aporte:', id);
 
   try {
     if (typeof deleteAporte === 'function') {
       await deleteAporte(id); // Função importada do database.js
     } else {
       // Fallback
-      console.warn('Função deleteAporte do database.js não encontrada');
+      logger.warn('Função deleteAporte do database.js não encontrada');
       await db.collection('aportes').doc(id).delete();
     }
 
@@ -617,10 +621,48 @@ async function confirmarExclusaoAporte(id) {
     await initDashboard();
     showNotification('Aporte deletado com sucesso!', 'success');
   } catch (error) {
-    console.error('Erro ao deletar aporte:', error);
+    logger.error('Erro ao deletar aporte:', error);
     showNotification('Erro ao deletar aporte: ' + error.message, 'danger');
   }
 }
 
 // Exportar para janelas globais (necessário para onclick inline)
 window.confirmarExclusaoAporte = confirmarExclusaoAporte;
+
+// Exportar aportes para CSV
+async function exportAportesCSV() {
+  try {
+    let aportes = await getAllAportes();
+    const objetivos = await getObjetivos();
+    const objetivosMap = objetivos.reduce((acc, obj) => { acc[obj.id] = obj; return acc; }, {});
+
+    if (currentAportesUserFilter !== 'all') {
+      aportes = aportes.filter(a => a.userId === currentAportesUserFilter);
+    }
+
+    const hoje = new Date().toISOString().split('T')[0];
+    const headers = ['Data', 'Nome', 'Produto', 'Categoria', 'Objetivo', 'Tipo', 'Valor (R$)', 'Observações'];
+
+    const rows = aportes.map(aporte => {
+      const data = aporte.data?.toDate ? aporte.data.toDate() : new Date(aporte.data);
+      const dataStr = data.toLocaleDateString('pt-BR');
+      const objetivo = objetivosMap[aporte.objetivoId];
+      return [
+        dataStr,
+        aporte.nome || '',
+        aporte.produto || '',
+        aporte.categoria || '',
+        objetivo ? objetivo.nome : '',
+        aporte.tipo === 'aporte' ? 'Aporte' : 'Resgate',
+        parseFloat(aporte.valor || 0).toFixed(2),
+        aporte.observacoes || ''
+      ];
+    });
+
+    downloadCSV(`aportes_${hoje}.csv`, rows, headers);
+    showNotification('CSV exportado com sucesso!', 'success');
+  } catch (error) {
+    logger.error('Erro ao exportar aportes:', error);
+    showNotification('Erro ao exportar dados', 'danger');
+  }
+}
